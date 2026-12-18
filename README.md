@@ -1,45 +1,58 @@
 # Redcasv — Página web / E-commerce
 
-Tienda en línea de **Redcasv Grupo Empresarial**: iPhones, productos Apple y accesorios, con catálogo por categorías y panel de administración para subir productos.
+Tienda en línea de **Redcasv Grupo Empresarial**: iPhone 15 a iPhone 18 nuevos y accesorios Apple, con envío incluido a todo Colombia, catálogo por categorías y panel de administración.
 
 Desarrollado por **Santiago Urbina** — [santiagodev-nine.vercel.app](https://santiagodev-nine.vercel.app/)
 
 ## Estado
 
-🟡 **Fase 0 — Levantamiento de requerimientos.** Ver [`docs/requerimientos.md`](docs/requerimientos.md).
+🟢 **Fase 1 — Especificación y capa de datos lista.**
+🟡 Interfaz: esperando la identidad visual (paleta, logo y fotos).
+
+| Documento | Contenido |
+|---|---|
+| [docs/requerimientos.md](docs/requerimientos.md) | 52 requerimientos funcionales con criterios de aceptación, 17 reglas de negocio y requerimientos no funcionales |
+| [docs/arquitectura.md](docs/arquitectura.md) | Capas, contratos, modelo de datos (ER), secuencias, seguridad y migración a Supabase |
+| [docs/flujos.md](docs/flujos.md) | Diagramas de flujo de compra, variantes, filtros, carrito, pedido, estados y panel |
+| [docs/catalogo.md](docs/catalogo.md) | Los 17 modelos de iPhone cargados, con colores, capacidades y precios de referencia |
 
 ## Stack
 
-- [Next.js](https://nextjs.org) (App Router) + TypeScript
-- Tailwind CSS v4
-- Framer Motion
-- Supabase (base de datos, auth y almacenamiento)
-- Cloudinary (imágenes de productos)
-- Vercel (despliegue)
+Next.js (App Router) · TypeScript · Tailwind CSS v4 · Framer Motion · Dexie (IndexedDB) · Supabase · Cloudinary · Vercel · Vitest
+
+## Datos: local hoy, Supabase mañana
+
+```bash
+NEXT_PUBLIC_DATA_SOURCE=local      # IndexedDB: los datos persisten en el navegador
+NEXT_PUBLIC_DATA_SOURCE=supabase   # Postgres + Auth + RLS
+```
+
+La interfaz solo usa `repos()` (`src/lib/datos`). El cambio de fuente no toca las páginas. Ver [arquitectura §10](docs/arquitectura.md#10-cómo-pasar-de-local-a-supabase).
+
+## Desarrollo
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev          # http://localhost:3000
+npm test             # pruebas de reglas de negocio y persistencia
+npm run typecheck
+npm run sembrar:supabase   # cuando exista el proyecto de Supabase
+```
 
 ## Estructura
 
 ```
 src/
-  app/
-    (tienda)/productos     # Listado y detalle de productos
-    (tienda)/categorias    # Navegación por categorías
-    admin/                 # Panel de administración
-  components/
-    ui/                    # Componentes base
-    layout/                # Header, footer, navegación
-    catalogo/              # Tarjetas, filtros, galería
-  lib/supabase/            # Clientes de Supabase
-  types/                   # Tipos compartidos
-docs/                      # Requerimientos y documentación
+  app/              rutas: (tienda) pública y admin/
+  components/       ui · layout · catalogo · admin
+  config/tienda.ts  parámetros de negocio (envío incluido, TRM, topes)
+  data/             catálogo iPhone 15–18 y semilla
+  hooks/            useProductos, useProducto, useCarrito, useCategorias, usePedidos
+  lib/dominio/      reglas de negocio puras
+  lib/datos/        contratos + adaptadores local (Dexie) y Supabase
+  types/            modelo de dominio
+supabase/migrations/  esquema SQL, RLS y funciones transaccionales
+scripts/              semilla de Supabase y generador de docs/catalogo.md
+tests/                Vitest + fake-indexeddb
 ```
-
-## Desarrollo local
-
-```bash
-npm install
-cp .env.example .env.local   # completa las variables
-npm run dev
-```
-
-Abre http://localhost:3000

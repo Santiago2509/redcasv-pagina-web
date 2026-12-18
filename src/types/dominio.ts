@@ -1,0 +1,172 @@
+/**
+ * Modelo de dominio de Redcasv.
+ * Estos tipos son la fuente única de verdad: tanto el adaptador local (IndexedDB)
+ * como el de Supabase leen y devuelven exactamente estas formas.
+ */
+
+export type Id = string;
+export type FechaISO = string;
+
+/* ───────────── Catálogo ───────────── */
+
+export interface Categoria {
+  id: Id;
+  slug: string;
+  nombre: string;
+  descripcion?: string;
+  /** null = categoría raíz. Permite subcategorías (iPhone → iPhone 17). */
+  padreId: Id | null;
+  orden: number;
+  imagenUrl?: string;
+  activa: boolean;
+}
+
+export type TipoProducto = "iphone" | "accesorio";
+
+export interface ColorOpcion {
+  nombre: string;
+  /** Color aproximado para el selector (swatch). */
+  hex: string;
+}
+
+export interface ImagenProducto {
+  id: Id;
+  /** URL de Cloudinary, o data URL en modo local. */
+  url: string;
+  alt: string;
+  orden: number;
+  /** Si la foto corresponde a un color específico. */
+  color?: string;
+}
+
+export interface Producto {
+  id: Id;
+  slug: string;
+  nombre: string;
+  categoriaId: Id;
+  tipo: TipoProducto;
+  /** 15, 16, 17, 18… solo para iPhone. */
+  generacion?: number;
+  descripcion: string;
+  /** Pares etiqueta → valor (Pantalla, Chip, Cámara…). */
+  especificaciones: Record<string, string>;
+  colores: ColorOpcion[];
+  imagenes: ImagenProducto[];
+  destacado: boolean;
+  nuevo: boolean;
+  activo: boolean;
+  /** Precio de lanzamiento / actual en Apple US. Solo referencia interna. */
+  precioReferenciaUSD?: number;
+  creadoEn: FechaISO;
+  actualizadoEn: FechaISO;
+}
+
+/** Unidad vendible: combinación concreta de color + capacidad. */
+export interface Variante {
+  id: Id;
+  productoId: Id;
+  sku: string;
+  color: string;
+  /** null para accesorios sin capacidad. */
+  capacidadGB: number | null;
+  /** Precio final en COP, con envío nacional incluido. */
+  precioCOP: number;
+  precioAnteriorCOP?: number;
+  stock: number;
+  activa: boolean;
+  /** true mientras Redcasv no haya fijado el precio real. */
+  precioProvisional?: boolean;
+}
+
+export interface ProductoConVariantes extends Producto {
+  variantes: Variante[];
+}
+
+/* ───────────── Carrito ───────────── */
+
+export interface ItemCarrito {
+  varianteId: Id;
+  productoId: Id;
+  cantidad: number;
+  agregadoEn: FechaISO;
+}
+
+/* ───────────── Pedidos ───────────── */
+
+export type EstadoPedido =
+  | "pendiente" // creado, esperando pago/confirmación
+  | "confirmado" // pago recibido
+  | "preparando" // alistando el equipo
+  | "enviado" // entregado a la transportadora
+  | "entregado"
+  | "cancelado";
+
+export type MetodoPago = "whatsapp" | "pasarela";
+
+export interface DatosCliente {
+  nombre: string;
+  tipoDocumento: "CC" | "CE" | "NIT" | "PP";
+  documento: string;
+  telefono: string;
+  correo: string;
+  departamento: string;
+  ciudad: string;
+  direccion: string;
+  notas?: string;
+}
+
+/** Copia congelada del producto al momento de la compra. */
+export interface ItemPedido {
+  varianteId: Id;
+  productoId: Id;
+  nombreProducto: string;
+  color: string;
+  capacidadGB: number | null;
+  precioUnitarioCOP: number;
+  cantidad: number;
+}
+
+export interface CambioEstado {
+  estado: EstadoPedido;
+  fecha: FechaISO;
+  nota?: string;
+}
+
+export interface Pedido {
+  id: Id;
+  /** Código legible: RC-2612-4F7K */
+  codigo: string;
+  cliente: DatosCliente;
+  items: ItemPedido[];
+  subtotalCOP: number;
+  /** Siempre 0: el envío nacional va incluido en el precio. */
+  envioCOP: number;
+  totalCOP: number;
+  metodoPago: MetodoPago;
+  estado: EstadoPedido;
+  historial: CambioEstado[];
+  /** Referencia de la pasarela cuando exista. */
+  referenciaPago?: string;
+  creadoEn: FechaISO;
+  actualizadoEn: FechaISO;
+}
+
+/* ───────────── Filtros ───────────── */
+
+export type OrdenProductos = "relevancia" | "precio-asc" | "precio-desc" | "nuevos";
+
+export interface FiltroProductos {
+  categoriaId?: Id;
+  /** Incluye productos de subcategorías de categoriaId. */
+  incluirSubcategorias?: boolean;
+  texto?: string;
+  generaciones?: number[];
+  capacidadesGB?: number[];
+  colores?: string[];
+  precioMin?: number;
+  precioMax?: number;
+  soloDisponibles?: boolean;
+  soloDestacados?: boolean;
+  incluirInactivos?: boolean; // solo admin
+  orden?: OrdenProductos;
+}
