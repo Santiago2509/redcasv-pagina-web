@@ -1,0 +1,146 @@
+.pantalla {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2.25rem;
+  background: #000;
+  cursor: pointer;
+  transition:
+    opacity 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.55s;
+}
+
+.saliendo {
+  opacity: 0;
+  visibility: hidden;
+}
+.saliendo .logo {
+  transform: scale(0.94);
+}
+
+.logo {
+  width: min(78vw, 26rem);
+  height: auto;
+  overflow: visible;
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ───── Triángulos ───── */
+.tri {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  animation: subir 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards;
+}
+.triIzq {
+  animation-delay: 0.15s;
+  --giro: -24deg;
+}
+.triDer {
+  animation-delay: 0.27s;
+  --giro: 24deg;
+}
+.triCentro {
+  animation-name: caer;
+  animation-delay: 0.45s;
+  animation-duration: 0.8s;
+  animation-timing-function: cubic-bezier(0.3, 1.4, 0.4, 1);
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(46px) rotate(var(--giro)) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes caer {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) scale(0.6);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───── Wordmark: trazo y luego relleno ───── */
+.letra {
+  fill: #7cc242;
+  fill-opacity: 0;
+  stroke: #7cc242;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    trazar 0.75s cubic-bezier(0.45, 0, 0.2, 1) forwards,
+    rellenar 0.4s ease-out forwards;
+}
+@keyframes trazar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rellenar {
+  to {
+    fill-opacity: 1;
+    stroke-width: 0;
+  }
+}
+
+/* ───── Tagline ───── */
+.tag {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tag 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes tag {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───── Franja degradada que se abre ───── */
+.franja {
+  width: min(60vw, 18rem);
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(100deg, #2e8a8c 0%, #22a99a 45%, #7cc242 100%);
+  transform: scaleX(0);
+  animation: abrir 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 2.05s forwards;
+}
+@keyframes abrir {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tri,
+  .letra,
+  .tag,
+  .franja {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    fill-opacity: 1;
+    stroke-width: 0;
+  }
+}

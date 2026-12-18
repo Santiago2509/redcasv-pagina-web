@@ -21,16 +21,16 @@ import {
   type PedidoRepositorio,
   type Repositorios,
 } from "../contratos";
-import { asegurarSemilla, type RedcasvDB } from "./db";
+import type { RedcasvDB } from "./db";
 
 const ahora = () => new Date().toISOString();
 const nuevoId = (prefijo: string) =>
   `${prefijo}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 
 export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
-  // Toda operación espera a que la semilla exista (solo trabaja la primera vez).
-  let listo: Promise<unknown> | null = null;
-  const preparar = () => (listo ??= asegurarSemilla(db));
+  // Abrir la base dispara la siembra la primera vez (evento "populate" en db.ts).
+  // No escribe nada aquí: estas lecturas también corren dentro de liveQuery (solo lectura).
+  const preparar = () => (db.isOpen() ? Promise.resolve() : db.open());
 
   async function unirVariantes(productos: Producto[]): Promise<ProductoConVariantes[]> {
     const ids = productos.map((p) => p.id);
@@ -161,9 +161,10 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
             `${conProblema.producto.nombre} ${conProblema.variante.color}: ${conProblema.problema}`,
           );
 
-        // 2. Descontar stock (se devuelve si el pedido se cancela)
+        // 2. Descontar stock solo de lo que sale de bodega (lo bajo pedido se importa)
         for (const l of resumen.lineas) {
-          await db.variantes.update(l.variante.id, { stock: l.variante.stock - l.item.cantidad });
+          if (l.modalidad === "inmediata")
+            await db.variantes.update(l.variante.id, { stock: l.variante.stock - l.item.cantidad });
         }
 
         // 3. Guardar pedido con copia congelada de precios
@@ -178,6 +179,8 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
           subtotalCOP: resumen.subtotalCOP,
           envioCOP: resumen.envioCOP,
           totalCOP: resumen.totalCOP,
+          anticipoCOP: resumen.anticipoCOP,
+          saldoCOP: resumen.saldoCOP,
           metodoPago,
           estado: "pendiente",
           historial: [{ estado: "pendiente", fecha }],
@@ -212,7 +215,7 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
           throw new ErrorDominio("TRANSICION_INVALIDA", `No se puede pasar de "${p.estado}" a "${estado}"`);
 
         if (estado === "cancelado" && devuelveStockAlCancelar(p.estado)) {
-          for (const i of p.items) {
+          for (const i of p.items.filter((x) => x.modalidad === "inmediata")) {
             const v = await db.variantes.get(i.varianteId);
             if (v) await db.variantes.update(v.id, { stock: v.stock + i.cantidad });
           }
@@ -240,7 +243,7 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
       if (!v || !v.activa) throw new ErrorDominio("VARIANTE_NO_DISPONIBLE", "Esta opción no está disponible");
       const previo = await db.carrito.get(varianteId);
       const total = limitarCantidad((previo?.cantidad ?? 0) + cantidad, v.stock);
-      if (total <= 0) throw new ErrorDominio("STOCK_INSUFICIENTE", "Agotado");
+      if (total <= 0) throw new ErrorDominio("STOCK_INSUFICIENTE", "No hay unidades disponibles");
       await db.carrito.put({ varianteId, productoId, cantidad: total, agregadoEn: previo?.agregadoEn ?? ahora() });
     },
 

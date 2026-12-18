@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents queda apagado mientras la tienda lee de IndexedDB (todo ocurre en el navegador).
+  // Al pasar a Supabase con Server Components se puede reactivar.
   turbopack: {
     rules: {
       "*.css": {

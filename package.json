@@ -12,6 +12,8 @@
     "sembrar:supabase": "npx tsx scripts/sembrar-supabase.ts"
   },
   "dependencies": {
+    "@fontsource-variable/sora": "^5.3.1",
+    "@fontsource/ubuntu": "^5.3.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "dexie": "^4.4.7",

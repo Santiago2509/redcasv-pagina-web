@@ -6,8 +6,12 @@ Desarrollado por **Santiago Urbina** — [santiagodev-nine.vercel.app](https://s
 
 ## Estado
 
-🟢 **Fase 1 — Especificación y capa de datos lista.**
-🟡 Interfaz: esperando la identidad visual (paleta, logo y fotos).
+🟢 **Fase 2: tienda funcional en modo local.** Inicio, categorías con filtros, búsqueda, ficha, carrito, checkout, seguimiento del pedido y panel de administración. Modelo de venta bajo pedido con pago 50/50.
+🟡 Falta: pasarela de pago, fotos reales de producto (se suben desde el panel) y conexión a Supabase.
+
+**Panel:** `/admin`. En modo local, la clave es `NEXT_PUBLIC_ADMIN_PIN` (por defecto `redcasv`).
+
+**Marca:** `public/marca/logo-redcasv.svg` y `logo-redcasv-animado.svg`. La pantalla de carga está en `src/components/marca/PantallaCarga.tsx`.
 
 | Documento | Contenido |
 |---|---|

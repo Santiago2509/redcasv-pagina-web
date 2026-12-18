@@ -1,0 +1,166 @@
+"use client";
+import Link from "next/link";
+import { Franja } from "@/components/layout/Franja";
+import { Ondas } from "@/components/layout/Ondas";
+import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
+import { VisualProducto } from "@/components/catalogo/VisualProducto";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { TIENDA } from "@/config/tienda";
+import { useCategorias, useProducto, useProductos } from "@/hooks/datos";
+import { formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
+import { dividirPago } from "@/lib/dominio/pedidos";
+
+const PASOS = [
+  { titulo: "Pides y abonas el 50%", texto: "Eliges modelo, color y capacidad. Confirmas el pedido con la mitad del valor." },
+  { titulo: "Lo importamos", texto: "Compramos el equipo directamente en Estados Unidos." },
+  { titulo: "Pasa por aduana", texto: "Lo nacionalizamos en Colombia y te avisamos en cada paso." },
+  { titulo: "Lo recibes y pagas el resto", texto: "Te llega a tu ciudad, sin costo de envío. Pagas el 50% restante al recibirlo." },
+];
+
+export default function Inicio() {
+  const { producto: estrella } = useProducto("iphone-18-pro");
+  const { productos: g18 } = useProductos({ categoriaId: "cat-iphone-18" });
+  const { productos: g17 } = useProductos({ categoriaId: "cat-iphone-17" });
+  const { productos: anteriores } = useProductos({ generaciones: [16, 15], orden: "nuevos" });
+  const { arbol } = useCategorias();
+  const accesorios = arbol?.find((c) => c.slug === "accesorios");
+
+  const desde = estrella ? precioDesde(estrella) : null;
+
+  return (
+    <>
+      {/* ───────── Hero ───────── */}
+      <section className="relative overflow-hidden">
+        <Ondas className="absolute inset-x-0 top-[38%] -z-0 h-[46%] w-[200%] opacity-60 md:top-[30%] md:h-[60%]" id="hero" />
+        <div className="contenedor relative grid items-center gap-10 pt-12 pb-16 md:grid-cols-[1.05fr_1fr] md:pt-20 md:pb-24">
+          <div className="max-w-xl">
+            <h1 className="text-[2.6rem] leading-[1.02] font-extralight tracking-[-0.035em] md:text-5xl lg:text-[5.5rem]">
+              Tu próximo iPhone, importado a pedido.
+            </h1>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-niebla">
+              Del iPhone 15 al iPhone 18, nuevos. Pagas la mitad al pedir y la otra mitad cuando lo tienes en la mano. El
+              envío a cualquier ciudad de Colombia ya va en el precio.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <BotonEnlace href="/categorias/iphone-18">Ver iPhone 18</BotonEnlace>
+              <BotonEnlace href="#como-comprar" variante="secundario">
+                Cómo comprar
+              </BotonEnlace>
+            </div>
+          </div>
+
+          {estrella && (
+            <Link href={`/productos/${estrella.slug}`} className="group relative block">
+              <VisualProducto
+                producto={estrella}
+                color="Burdeos"
+                tamano="ficha"
+                sinSufijo
+                className="aspect-square rounded-[2rem] border border-linea bg-superficie/60 backdrop-blur-sm"
+              />
+              {desde != null && (
+                <div className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4 rounded-2xl bg-negro/70 px-5 py-4 backdrop-blur-md md:right-6 md:bottom-6 md:left-6">
+                  <div>
+                    <p className="text-base">{estrella.nombre}</p>
+                    <p className="text-sm text-niebla">Desde {formatoCOP(desde)}</p>
+                  </div>
+                  <p className="text-right text-sm text-niebla">
+                    Hoy pagas
+                    <span className="block text-lg text-lima">{formatoCOP(dividirPago(desde).anticipoCOP)}</span>
+                  </p>
+                </div>
+              )}
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* ───────── Cómo comprar ───────── */}
+      <section id="como-comprar" className="scroll-mt-24 border-y border-linea bg-superficie/50">
+        <div className="contenedor py-16 md:py-20">
+          <h2 className="max-w-lg text-2xl leading-tight font-light tracking-tight md:text-3xl">
+            Pagas la mitad al pedir y la otra mitad al recibir.
+          </h2>
+          <ol className="relative mt-12 grid gap-10 md:grid-cols-4 md:gap-6">
+            <div className="bg-franja absolute top-[1.1rem] right-0 left-0 hidden h-px md:block" aria-hidden="true" />
+            {PASOS.map((p, i) => (
+              <li key={p.titulo} className="relative flex gap-4 md:block">
+                <span className="bg-franja relative grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-negro">
+                  {i + 1}
+                </span>
+                <div className="md:mt-5">
+                  <h3 className="text-lg font-normal">{p.titulo}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-niebla">{p.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-12 text-sm text-niebla">
+            Tiempo estimado de entrega para equipos bajo pedido: {TIENDA.entregaBajoPedido}.
+          </p>
+        </div>
+      </section>
+
+      {/* ───────── iPhone 18 ───────── */}
+      <section className="contenedor mt-20">
+        <Franja titulo="iPhone 18" detalle="Lo más nuevo de Apple" enlace={{ href: "/categorias/iphone-18", texto: "Ver todos" }} />
+        <div className="mt-8">
+          <GrillaProductos productos={g18} />
+        </div>
+      </section>
+
+      {/* ───────── iPhone 17 ───────── */}
+      <section className="contenedor mt-24">
+        <Franja titulo="iPhone 17" detalle="Pro, Air, 17 y 17e" enlace={{ href: "/categorias/iphone-17", texto: "Ver todos" }} />
+        <div className="mt-8">
+          <GrillaProductos productos={g17} />
+        </div>
+      </section>
+
+      {/* ───────── Generaciones anteriores ───────── */}
+      <section className="contenedor mt-24">
+        <Franja titulo="iPhone 16 y 15" detalle="Generaciones anteriores, nuevos" />
+        <ul className="mt-8 divide-y divide-linea border-y border-linea">
+          {anteriores?.map((p) => {
+            const d = precioDesde(p);
+            return (
+              <li key={p.id}>
+                <Link
+                  href={`/productos/${p.slug}`}
+                  className="group flex items-center gap-4 py-4 transition-colors hover:bg-superficie/60 md:gap-6 md:px-2"
+                >
+                  <VisualProducto producto={p} tamano="mini" className="size-16 shrink-0 rounded-xl md:size-20" />
+                  <span className="flex-1 text-lg font-light md:text-xl">{p.nombre}</span>
+                  <span className="hidden gap-1 sm:flex" aria-hidden="true">
+                    {p.colores.map((c) => (
+                      <span key={c.nombre} className="size-3 rounded-full ring-1 ring-white/20" style={{ background: c.hex }} />
+                    ))}
+                  </span>
+                  {d != null && <span className="w-32 text-right text-sm text-niebla md:w-40">Desde {formatoCOP(d)}</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* ───────── Accesorios ───────── */}
+      {accesorios && (
+        <section className="contenedor mt-24">
+          <Franja titulo="Accesorios" detalle="Para completar tu equipo" />
+          <div className="mt-8 flex flex-wrap gap-3">
+            {accesorios.hijas.map((c) => (
+              <Link
+                key={c.id}
+                href={`/categorias/${c.slug}`}
+                className="rounded-full border border-linea px-5 py-2.5 text-base text-niebla transition-colors hover:border-lima hover:text-hueso"
+              >
+                {c.nombre}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

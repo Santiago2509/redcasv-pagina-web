@@ -43,6 +43,6 @@
 | **iPhone 15 Plus** | Negro, Azul, Verde, Amarillo, Rosa | 128 GB: US$899 → $3.600.000<br>256 GB: US$999 → $4.000.000<br>512 GB: US$1199 → $4.800.000 |
 | **iPhone 15** | Negro, Azul, Verde, Amarillo, Rosa | 128 GB: US$799 → $3.200.000<br>256 GB: US$899 → $3.600.000<br>512 GB: US$1099 → $4.400.000 |
 
-## Categorías de accesorios (vacías, listas para cargar)
+## Categorías vacías, listas para cargar desde el panel
 
-Fundas · Cargadores y cables · MagSafe · Audio · Protectores de pantalla
+Accesorios (Fundas, Cargadores y cables, MagSafe, Audio, Protectores de pantalla) y Cámaras (Insta360).

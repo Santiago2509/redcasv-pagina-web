@@ -1,6 +1,6 @@
-# Redcasv — Especificación de requerimientos (v0.2)
+# Redcasv — Especificación de requerimientos (v0.3)
 
-> **Estado:** requerimientos funcionales detallados. Falta definir la pasarela de pago y recibir la identidad visual (paleta, logo, fotos).
+> **Estado:** v0.3, ajustada al documento "Qué es Redcasv Import" (modelo bajo pedido 50/50) y a la identidad visual de la marca. Falta definir la pasarela de pago.
 > **Prioridad:** **M** = obligatorio en el MVP · **S** = debería · **C** = podría (fase 2).
 > Documentos relacionados: [arquitectura.md](arquitectura.md) · [flujos.md](flujos.md) · [catalogo.md](catalogo.md)
 
@@ -16,13 +16,20 @@
 | D-4 | **Redcasv fija el precio en COP de cada variante.** | Los precios de entrada son provisionales (precio USD × TRM de referencia) y llevan la marca `precioProvisional` hasta que el admin los edite. |
 | D-5 | **Por ahora, base de datos local persistente; después, Supabase.** | Hay una capa Repository con dos adaptadores (IndexedDB y Supabase) y se cambia de uno a otro con una variable de entorno. |
 | D-6 | Equipos importados de EE. UU. | Desde el iPhone 14, los modelos de EE. UU. **solo usan eSIM**. Se muestra en la ficha (`SIM: Solo eSIM`) para evitar devoluciones. |
+| D-7 | **Venta bajo pedido con pago 50/50** (documento de la empresa). El cliente paga el 50% al pedir y el 50% al recibir. | Un producto sin unidades en bodega **igual se puede comprar**. `stock` = unidades listas para entrega inmediata. Cada ítem del pedido queda como `inmediata` (descuenta bodega) o `bajo-pedido` (se importa). El pedido guarda `anticipoCOP` y `saldoCOP`. |
+| D-8 | Flujo de la empresa: pedido + 50% → importación (EE. UU., China o Corea) → nacionalización → entrega + saldo. | Los estados del pedido se muestran como: Esperando anticipo → Anticipo recibido → En importación → En camino → Entregado. |
+| D-9 | Tiempo de entrega bajo pedido: "5 a 6 días" (tomado de una factura de Redcasv). | Configurable en `src/config/tienda.ts` (`entregaBajoPedido`). **Confirmar con la empresa.** |
+| D-10 | Identidad visual: tema oscuro, franja degradada teal (#2E8A8C) → lima (#7CC242) y ondas de líneas, como en sus catálogos. Logo animado como pantalla de carga. | Ver `src/app/globals.css` y `src/components/marca/`. |
 
 ### Pendientes por confirmar con Redcasv
 - **P-1** Pasarela de pago: Wompi, ePayco o Mercado Pago. Mientras se define, el MVP cierra la venta por **WhatsApp** (RF-26).
 - **P-2** Garantía que ofrecen (meses, quién la cubre) para el texto de la ficha y de la página de garantía.
 - **P-3** ¿Factura electrónica DIAN integrada o manual?
 - **P-4** Número de WhatsApp, redes sociales, dirección física y horario.
-- **P-5** Identidad visual: logo, paleta y fotos. *(Santiago la envía.)*
+- **P-5** Logo original en vector (SVG/AI): el actual es una reconstrucción fiel hecha a partir de la imagen.
+- **P-6** **Retoma de equipos** (aparece en sus facturas: "retoma de iPhone por $2.100.000"). ¿Se ofrece en la página? Sería un RF nuevo: el cliente describe su equipo y Redcasv le cotiza el descuento.
+- **P-7** Otras marcas y productos: el documento menciona Samsung, Xiaomi, smartwatches y tablets, y sus catálogos incluyen cámaras **Insta360**. Ya existe la categoría Cámaras › Insta360 y se cargan desde el panel ("Nuevo producto").
+- **P-8** Venta mayorista (20% de sus ingresos según el documento): ¿precios especiales para revendedores en la web? Fase 2.
 
 ---
 
@@ -259,14 +266,15 @@ Pedidos del día y de la semana, ventas del mes, número de pendientes y stock b
 | RN-05 | Un producto se considera **disponible** si está activo y la suma del stock de sus variantes activas es mayor que 0. |
 | RN-06 | Filtrar por una categoría padre incluye los productos de todas sus descendientes. |
 | RN-07 | Los filtros de capacidad, color, precio y disponibilidad se evalúan sobre **la misma variante**. |
-| RN-08 | Relevancia = destacados → disponibles → generación más reciente → precio mayor. "Más nuevos" = generación descendente. |
+| RN-08 | Relevancia = generación más reciente → destacados → disponibles → precio menor. "Más nuevos" = generación descendente. |
 | RN-09 | No se elimina una categoría que tenga productos o subcategorías. |
-| RN-10 | Máximo **5 unidades por variante** en el carrito, nunca más que el stock disponible. |
+| RN-10 | Máximo **5 unidades por variante** en el carrito. Como se vende bajo pedido (D-7), el stock no limita la compra. |
 | RN-11 | El precio que se cobra es el del catálogo **en el momento de crear el pedido**, nunca el guardado en el carrito ni el que envía el navegador. |
-| RN-12 | El stock se descuenta **al crear el pedido**, dentro de una transacción, para evitar la sobreventa. |
+| RN-12 | Al crear el pedido, si hay bodega suficiente la línea es `inmediata` y descuenta stock dentro de la transacción; si no, es `bajo-pedido` y no toca el stock. |
 | RN-13 | Cada pedido guarda una **copia congelada** de nombre, color, capacidad y precio de cada ítem. |
 | RN-14 | Estados del pedido: `pendiente → confirmado → preparando → enviado → entregado`; se puede cancelar desde `pendiente`, `confirmado` o `preparando`. |
-| RN-15 | Al cancelar un pedido se devuelve el stock de todos sus ítems. Un pedido `enviado` ya no se puede cancelar: pasa a devolución, fase 2. |
+| RN-15 | Al cancelar un pedido se devuelve el stock de sus ítems `inmediata`. Un pedido `enviado` ya no se puede cancelar: pasa a devolución, fase 2. |
+| RN-18 | Anticipo = 50% del total redondeado hacia arriba a la centena; saldo = total − anticipo. |
 | RN-16 | El código de pedido es `RC-AAMM-XXXX`, sin caracteres ambiguos (0/O, 1/I), y es único. |
 | RN-17 | Un pedido `pendiente` por WhatsApp que no se confirma en 48 h se cancela y libera el stock · S (job en modo Supabase). |
 

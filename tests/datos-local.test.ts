@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { RedcasvDB } from "@/lib/datos/local/db";
 import { crearRepositoriosLocales } from "@/lib/datos/local/repositorios";
-import { ErrorDominio } from "@/lib/datos/contratos";
 import { MODELOS_IPHONE } from "@/data/catalogo-iphone";
 import type { DatosCliente } from "@/types/dominio";
 
@@ -94,43 +93,58 @@ describe("Base de datos local", () => {
     expect(naranja.map((p) => p.slug).sort()).toEqual(["iphone-17-pro", "iphone-17-pro-max"]);
   });
 
-  it("crea pedido, descuenta stock, envío $0 y lo devuelve al cancelar", async () => {
+  it("bajo pedido: sin bodega igual se vende, no toca stock y cobra 50/50", async () => {
+    const r = crearRepositoriosLocales(db);
+    const v = (await r.catalogo.obtenerProducto("iphone-18-pro"))!.variantes[0];
+    expect(v.stock).toBe(0);
+    const pedido = await r.pedidos.crear({
+      cliente,
+      metodoPago: "whatsapp",
+      items: [{ varianteId: v.id, productoId: v.productoId, cantidad: 1, agregadoEn: "" }],
+    });
+    expect(pedido.codigo).toMatch(/^RC-\d{4}-[A-Z2-9]{4}$/);
+    expect(pedido.items[0].modalidad).toBe("bajo-pedido");
+    expect(pedido.envioCOP).toBe(0);
+    expect(pedido.anticipoCOP + pedido.saldoCOP).toBe(pedido.totalCOP);
+    expect(pedido.anticipoCOP).toBe(Math.ceil(v.precioCOP / 2 / 100) * 100);
+    expect((await db.variantes.get(v.id))!.stock).toBe(0);
+  });
+
+  it("entrega inmediata: descuenta bodega y la devuelve al cancelar", async () => {
     const r = crearRepositoriosLocales(db);
     const v = (await r.catalogo.obtenerProducto("iphone-17e"))!.variantes[0];
-    const stockInicial = v.stock;
+    await r.catalogo.actualizarVariante(v.id, { stock: 3 });
     const pedido = await r.pedidos.crear({
       cliente,
       metodoPago: "whatsapp",
       items: [{ varianteId: v.id, productoId: v.productoId, cantidad: 2, agregadoEn: "" }],
     });
-    expect(pedido.codigo).toMatch(/^RC-\d{4}-[A-Z2-9]{4}$/);
-    expect(pedido.envioCOP).toBe(0);
-    expect(pedido.totalCOP).toBe(v.precioCOP * 2);
-    expect((await db.variantes.get(v.id))!.stock).toBe(stockInicial - 2);
+    expect(pedido.items[0].modalidad).toBe("inmediata");
+    expect((await db.variantes.get(v.id))!.stock).toBe(1);
 
     await r.pedidos.cambiarEstado(pedido.id, "confirmado");
     const cancelado = await r.pedidos.cambiarEstado(pedido.id, "cancelado", "Cliente desistió");
     expect(cancelado.historial.map((h) => h.estado)).toEqual(["pendiente", "confirmado", "cancelado"]);
-    expect((await db.variantes.get(v.id))!.stock).toBe(stockInicial);
+    expect((await db.variantes.get(v.id))!.stock).toBe(3);
   });
 
-  it("rechaza sobreventa y transiciones inválidas", async () => {
+  it("rechaza variantes inactivas y transiciones inválidas", async () => {
     const r = crearRepositoriosLocales(db);
     const v = (await r.catalogo.obtenerProducto("iphone-duo"))!.variantes[0];
+    await r.catalogo.actualizarVariante(v.id, { activa: false });
     await expect(
       r.pedidos.crear({
         cliente,
         metodoPago: "whatsapp",
-        items: [{ varianteId: v.id, productoId: v.productoId, cantidad: v.stock + 1, agregadoEn: "" }],
+        items: [{ varianteId: v.id, productoId: v.productoId, cantidad: 1, agregadoEn: "" }],
       }),
-    ).rejects.toBeInstanceOf(ErrorDominio);
-    // El stock no se tocó porque la transacción se revirtió
-    expect((await db.variantes.get(v.id))!.stock).toBe(v.stock);
+    ).rejects.toMatchObject({ codigo: "VARIANTE_NO_DISPONIBLE" });
 
+    const otra = (await r.catalogo.obtenerProducto("iphone-duo"))!.variantes[1];
     const ok = await r.pedidos.crear({
       cliente,
       metodoPago: "whatsapp",
-      items: [{ varianteId: v.id, productoId: v.productoId, cantidad: 1, agregadoEn: "" }],
+      items: [{ varianteId: otra.id, productoId: otra.productoId, cantidad: 1, agregadoEn: "" }],
     });
     await expect(r.pedidos.cambiarEstado(ok.id, "entregado")).rejects.toMatchObject({ codigo: "TRANSICION_INVALIDA" });
   });
@@ -142,11 +156,11 @@ describe("Base de datos local", () => {
     expect((await r.catalogo.listarCategorias()).some((c) => c.id === "cat-protectores")).toBe(false);
   });
 
-  it("el carrito respeta el stock y el tope por ítem", async () => {
+  it("el carrito respeta el tope de 5 por ítem", async () => {
     const r = crearRepositoriosLocales(db);
     const v = (await r.catalogo.obtenerProducto("iphone-16"))!.variantes[0];
     await r.carrito.agregar({ varianteId: v.id, productoId: v.productoId, cantidad: 50 });
-    expect((await r.carrito.obtener())[0].cantidad).toBe(Math.min(v.stock, 5));
+    expect((await r.carrito.obtener())[0].cantidad).toBe(5);
     await r.carrito.cambiarCantidad(v.id, 0);
     expect(await r.carrito.obtener()).toHaveLength(0);
   });

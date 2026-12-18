@@ -25,6 +25,8 @@ export const CATEGORIAS_SEMILLA: Categoria[] = [
   { id: "cat-magsafe", slug: "magsafe", nombre: "MagSafe", padreId: "cat-accesorios", orden: 3, activa: true },
   { id: "cat-audio", slug: "audio", nombre: "Audio", padreId: "cat-accesorios", orden: 4, activa: true },
   { id: "cat-protectores", slug: "protectores", nombre: "Protectores de pantalla", padreId: "cat-accesorios", orden: 5, activa: true },
+  { id: "cat-camaras", slug: "camaras", nombre: "Cámaras", padreId: null, orden: 3, activa: true },
+  { id: "cat-insta360", slug: "insta360", nombre: "Insta360", padreId: "cat-camaras", orden: 1, activa: true },
 ];
 
 /** USD → COP redondeado hacia arriba a la decena de mil. */

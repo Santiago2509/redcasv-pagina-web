@@ -155,6 +155,8 @@ erDiagram
     bigint subtotal_cop
     bigint envio_cop "siempre 0"
     bigint total_cop
+    bigint anticipo_cop "50%"
+    bigint saldo_cop "contra entrega"
     text metodo_pago
     text estado
     jsonb historial

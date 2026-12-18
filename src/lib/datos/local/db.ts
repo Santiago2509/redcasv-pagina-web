@@ -31,6 +31,16 @@ export class RedcasvDB extends Dexie {
       carrito: "varianteId, agregadoEn",
       meta: "clave",
     });
+
+    // Siembra el catálogo SOLO cuando la base se crea por primera vez en este navegador.
+    // Corre dentro de la transacción de creación, así nunca choca con lecturas en vivo.
+    this.on("populate", (tx) => {
+      const { categorias, productos, variantes } = construirSemilla();
+      tx.table("categorias").bulkAdd(categorias);
+      tx.table("productos").bulkAdd(productos);
+      tx.table("variantes").bulkAdd(variantes);
+      tx.table("meta").add({ clave: "versionSemilla", valor: VERSION_SEMILLA });
+    });
   }
 }
 

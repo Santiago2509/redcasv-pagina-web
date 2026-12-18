@@ -53,6 +53,7 @@ const deProducto = (p: Producto) => ({
 const aPedido = (r: any): Pedido => ({
   id: r.id, codigo: r.codigo, cliente: r.cliente, items: r.items,
   subtotalCOP: Number(r.subtotal_cop), envioCOP: Number(r.envio_cop), totalCOP: Number(r.total_cop),
+  anticipoCOP: Number(r.anticipo_cop), saldoCOP: Number(r.saldo_cop),
   metodoPago: r.metodo_pago, estado: r.estado, historial: r.historial,
   referenciaPago: r.referencia_pago ?? undefined, creadoEn: r.creado_en, actualizadoEn: r.actualizado_en,
 });

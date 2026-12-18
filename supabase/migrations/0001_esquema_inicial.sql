@@ -84,6 +84,8 @@ create table if not exists public.pedidos (
   subtotal_cop bigint not null,
   envio_cop bigint not null default 0,
   total_cop bigint not null,
+  anticipo_cop bigint not null,   -- 50% al pedir
+  saldo_cop bigint not null,      -- contra entrega
   metodo_pago text not null check (metodo_pago in ('whatsapp', 'pasarela')),
   estado text not null default 'pendiente'
     check (estado in ('pendiente', 'confirmado', 'preparando', 'enviado', 'entregado', 'cancelado')),
@@ -129,6 +131,8 @@ declare
   v_subtotal bigint := 0;
   v_codigo text;
   v_pedido pedidos;
+  v_modalidad text;
+  v_anticipo bigint;
   alfabeto constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 begin
   if jsonb_array_length(p_items) = 0 then
@@ -145,17 +149,19 @@ begin
     if not found or not v.activa or not v.producto_activo then
       raise exception 'VARIANTE_NO_DISPONIBLE: %', it->>'varianteId';
     end if;
-    if v.stock < (it->>'cantidad')::int then
-      raise exception 'STOCK_INSUFICIENTE: % % (quedan %)', v.producto_nombre, v.color, v.stock;
+    -- Venta bajo pedido: si hay bodega se entrega ya y se descuenta; si no, se importa.
+    if v.stock >= (it->>'cantidad')::int then
+      v_modalidad := 'inmediata';
+      update variantes set stock = stock - (it->>'cantidad')::int where id = v.id;
+    else
+      v_modalidad := 'bajo-pedido';
     end if;
-
-    update variantes set stock = stock - (it->>'cantidad')::int where id = v.id;
 
     v_subtotal := v_subtotal + v.precio_cop * (it->>'cantidad')::int;
     v_items := v_items || jsonb_build_object(
       'varianteId', v.id, 'productoId', v.producto_id, 'nombreProducto', v.producto_nombre,
       'color', v.color, 'capacidadGB', v.capacidad_gb,
-      'precioUnitarioCOP', v.precio_cop, 'cantidad', (it->>'cantidad')::int);
+      'precioUnitarioCOP', v.precio_cop, 'cantidad', (it->>'cantidad')::int, 'modalidad', v_modalidad);
   end loop;
 
   loop
@@ -164,8 +170,9 @@ begin
     exit when not exists (select 1 from pedidos where codigo = v_codigo);
   end loop;
 
-  insert into pedidos (codigo, cliente, items, subtotal_cop, envio_cop, total_cop, metodo_pago, historial)
-  values (v_codigo, p_cliente, v_items, v_subtotal, 0, v_subtotal, p_metodo,
+  v_anticipo := ceil(v_subtotal * 0.5 / 100.0) * 100;
+  insert into pedidos (codigo, cliente, items, subtotal_cop, envio_cop, total_cop, anticipo_cop, saldo_cop, metodo_pago, historial)
+  values (v_codigo, p_cliente, v_items, v_subtotal, 0, v_subtotal, v_anticipo, v_subtotal - v_anticipo, p_metodo,
           jsonb_build_array(jsonb_build_object('estado', 'pendiente', 'fecha', now())))
   returning * into v_pedido;
 
@@ -206,7 +213,7 @@ begin
   end if;
 
   if p_estado = 'cancelado' then
-    for it in select * from jsonb_array_elements(p.items) loop
+    for it in select * from jsonb_array_elements(p.items) where value->>'modalidad' = 'inmediata' loop
       update variantes set stock = stock + (it->>'cantidad')::int where id = it->>'varianteId';
     end loop;
   end if;

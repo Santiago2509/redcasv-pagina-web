@@ -1,0 +1,190 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { VisualProducto } from "@/components/catalogo/VisualProducto";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { useProductos } from "@/hooks/datos";
+import { repos } from "@/lib/datos";
+import { formatoCapacidad, formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
+import type { ProductoConVariantes, Variante } from "@/types/dominio";
+
+export default function AdminProductos() {
+  const [q, setQ] = useState("");
+  const { productos } = useProductos({ incluirInactivos: true, texto: q || undefined, orden: "nuevos" });
+  const [abierto, setAbierto] = useState<string | null>(null);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extralight tracking-tight">Productos y precios</h1>
+          <p className="mt-1 text-sm text-niebla">Abre un producto para editar el precio y las unidades en bodega de cada variante.</p>
+        </div>
+        <BotonEnlace href="/admin/productos/nuevo">Nuevo producto</BotonEnlace>
+      </div>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Buscar producto"
+        aria-label="Buscar producto"
+        className="mt-6 w-full max-w-sm rounded-full border border-linea bg-superficie px-5 py-2.5 focus:border-turquesa focus:outline-none"
+      />
+
+      <ul className="mt-6 divide-y divide-linea border-y border-linea">
+        {productos?.map((p) => {
+          const provisionales = p.variantes.filter((v) => v.precioProvisional).length;
+          const bodega = p.variantes.reduce((s, v) => s + v.stock, 0);
+          const desde = precioDesde(p);
+          return (
+            <li key={p.id}>
+              <button
+                type="button"
+                onClick={() => setAbierto(abierto === p.id ? null : p.id)}
+                aria-expanded={abierto === p.id}
+                className="flex w-full items-center gap-4 py-4 text-left"
+              >
+                <VisualProducto producto={p} tamano="mini" className="size-14 shrink-0 rounded-lg" />
+                <span className="min-w-0 flex-1">
+                  <span className={`block ${p.activo ? "" : "text-niebla line-through"}`}>{p.nombre}</span>
+                  <span className="text-sm text-niebla">
+                    {p.variantes.length} variantes · {bodega} en bodega {desde != null && `· desde ${formatoCOP(desde)}`}
+                  </span>
+                </span>
+                {provisionales > 0 && (
+                  <span className="hidden rounded-full border border-alerta/50 px-2.5 py-0.5 text-xs text-alerta sm:inline">
+                    {provisionales} precios provisionales
+                  </span>
+                )}
+                <span className="text-niebla" aria-hidden="true">{abierto === p.id ? "−" : "+"}</span>
+              </button>
+              {abierto === p.id && <EditorVariantes producto={p} />}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function EditorVariantes({ producto }: { producto: ProductoConVariantes }) {
+  const r = repos().catalogo;
+  const caps = [...new Set(producto.variantes.map((v) => v.capacidadGB))];
+  const [precioCap, setPrecioCap] = useState<Record<string, string>>({});
+  const [guardado, setGuardado] = useState("");
+
+  const guardarProducto = async (cambios: Partial<ProductoConVariantes>) => {
+    const { variantes, id, ...resto } = producto;
+    await r.guardarProducto({ ...resto, ...cambios, id }, variantes);
+  };
+  const aplicarPrecioCapacidad = async (gb: number | null) => {
+    const valor = Number(precioCap[String(gb)]?.replace(/\D/g, ""));
+    if (!valor) return;
+    for (const v of producto.variantes.filter((x) => x.capacidadGB === gb)) await r.actualizarVariante(v.id, { precioCOP: valor });
+    setGuardado(`Precio de ${formatoCapacidad(gb) || "todas"} actualizado en todos los colores.`);
+  };
+
+  return (
+    <div className="mb-6 rounded-2xl border border-linea bg-superficie p-4 md:p-6">
+      <div className="flex flex-wrap gap-4 text-sm">
+        <Interruptor etiqueta="Visible en la tienda" valor={producto.activo} cambiar={(v) => guardarProducto({ activo: v })} />
+        <Interruptor etiqueta="Destacado" valor={producto.destacado} cambiar={(v) => guardarProducto({ destacado: v })} />
+        <Link href={`/productos/${producto.slug}`} className="ml-auto text-niebla underline underline-offset-4 hover:text-lima">Ver en la tienda</Link>
+      </div>
+
+      <h3 className="mt-6 text-sm text-niebla">Mismo precio para todos los colores</h3>
+      <div className="mt-2 flex flex-wrap gap-3">
+        {caps.map((gb) => (
+          <form key={String(gb)} className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); aplicarPrecioCapacidad(gb); }}>
+            <label className="w-14 text-sm">{formatoCapacidad(gb) || "Precio"}</label>
+            <input
+              inputMode="numeric"
+              placeholder="$"
+              value={precioCap[String(gb)] ?? ""}
+              onChange={(e) => setPrecioCap((s) => ({ ...s, [String(gb)]: e.target.value }))}
+              className="w-32 rounded-lg border border-linea bg-negro px-3 py-1.5 text-sm"
+            />
+            <button className="text-sm text-lima hover:underline">Aplicar</button>
+          </form>
+        ))}
+      </div>
+      {guardado && <p className="mt-2 text-sm text-lima" aria-live="polite">{guardado}</p>}
+
+      <div className="mt-6 overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-sm">
+          <thead className="text-left text-niebla">
+            <tr>
+              <th className="py-2 font-normal">Color</th>
+              <th className="py-2 font-normal">Capacidad</th>
+              <th className="py-2 font-normal">Precio COP</th>
+              <th className="py-2 font-normal">En bodega</th>
+              <th className="py-2 font-normal">Activa</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-linea">
+            {producto.variantes.map((v) => <FilaVariante key={`${v.id}-${v.precioCOP}-${v.stock}`} v={v} hex={producto.colores.find((c) => c.nombre === v.color)?.hex} />)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function FilaVariante({ v, hex }: { v: Variante; hex?: string }) {
+  const r = repos().catalogo;
+  const [precio, setPrecio] = useState(String(v.precioCOP));
+  const guardarPrecio = () => {
+    const n = Number(precio.replace(/\D/g, ""));
+    if (n && n !== v.precioCOP) r.actualizarVariante(v.id, { precioCOP: n });
+  };
+  return (
+    <tr>
+      <td className="py-2">
+        <span className="inline-flex items-center gap-2">
+          <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: hex }} />
+          {v.color}
+        </span>
+      </td>
+      <td className="py-2">{formatoCapacidad(v.capacidadGB) || "—"}</td>
+      <td className="py-2">
+        <input
+          aria-label={`Precio ${v.color} ${formatoCapacidad(v.capacidadGB)}`}
+          inputMode="numeric"
+          value={precio}
+          onChange={(e) => setPrecio(e.target.value)}
+          onBlur={guardarPrecio}
+          onKeyDown={(e) => e.key === "Enter" && guardarPrecio()}
+          className={`w-32 rounded-lg border bg-negro px-2 py-1 ${v.precioProvisional ? "border-alerta/60" : "border-linea"}`}
+        />
+        {v.precioProvisional && <span className="ml-2 text-xs text-alerta">provisional</span>}
+      </td>
+      <td className="py-2">
+        <input
+          aria-label={`Unidades en bodega ${v.color} ${formatoCapacidad(v.capacidadGB)}`}
+          type="number"
+          min={0}
+          defaultValue={v.stock}
+          onBlur={(e) => r.actualizarVariante(v.id, { stock: Math.max(0, Number(e.target.value) || 0) })}
+          className="w-20 rounded-lg border border-linea bg-negro px-2 py-1"
+        />
+      </td>
+      <td className="py-2">
+        <input
+          type="checkbox"
+          aria-label="Variante activa"
+          checked={v.activa}
+          onChange={(e) => r.actualizarVariante(v.id, { activa: e.target.checked })}
+          className="size-4 accent-[#7cc242]"
+        />
+      </td>
+    </tr>
+  );
+}
+
+function Interruptor({ etiqueta, valor, cambiar }: { etiqueta: string; valor: boolean; cambiar: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" checked={valor} onChange={(e) => cambiar(e.target.checked)} className="size-4 accent-[#7cc242]" />
+      {etiqueta}
+    </label>
+  );
+}

@@ -10,41 +10,46 @@ import { arbolCategorias } from "@/lib/dominio/catalogo";
 import { resumirCarrito } from "@/lib/dominio/pedidos";
 import type { FiltroProductos } from "@/types/dominio";
 
+/** IndexedDB solo existe en el navegador: en el render del servidor devolvemos "cargando". */
+const enNavegador = typeof window !== "undefined";
+function useVivo<T>(consulta: () => Promise<T>, deps: unknown[]): T | undefined {
+  return useLiveQuery(() => (enNavegador ? consulta() : undefined), deps);
+}
+
 export function useCategorias() {
-  const categorias = useLiveQuery(() => repos().catalogo.listarCategorias(), []);
+  const categorias = useVivo(() => repos().catalogo.listarCategorias(), []);
   return { categorias, arbol: categorias ? arbolCategorias(categorias) : undefined, cargando: !categorias };
 }
 
 export function useProductos(filtro: FiltroProductos = {}) {
   const clave = JSON.stringify(filtro);
-  const productos = useLiveQuery(() => repos().catalogo.listarProductos(filtro), [clave]);
+  const productos = useVivo(() => repos().catalogo.listarProductos(filtro), [clave]);
   return { productos, cargando: !productos };
 }
 
 export function useProducto(slug: string) {
   // null = no existe; undefined = cargando
-  const producto = useLiveQuery(() => repos().catalogo.obtenerProducto(slug), [slug]);
+  const producto = useVivo(() => repos().catalogo.obtenerProducto(slug), [slug]);
   return { producto, cargando: producto === undefined };
 }
 
 export function useCarrito() {
-  const datos = useLiveQuery(async () => {
+  const datos = useVivo(async () => {
     const r = repos();
     const [items, productos] = await Promise.all([r.carrito.obtener(), r.catalogo.listarProductos({ incluirInactivos: true })]);
     return resumirCarrito(items, productos);
   }, []);
-  const r = repos().carrito;
   return {
     resumen: datos,
     cargando: !datos,
-    agregar: r.agregar,
-    cambiarCantidad: r.cambiarCantidad,
-    quitar: r.quitar,
-    vaciar: r.vaciar,
+    agregar: (...a: Parameters<ReturnType<typeof repos>["carrito"]["agregar"]>) => repos().carrito.agregar(...a),
+    cambiarCantidad: (id: string, n: number) => repos().carrito.cambiarCantidad(id, n),
+    quitar: (id: string) => repos().carrito.quitar(id),
+    vaciar: () => repos().carrito.vaciar(),
   };
 }
 
 export function usePedidos(estado?: Parameters<ReturnType<typeof repos>["pedidos"]["listar"]>[0]) {
-  const pedidos = useLiveQuery(() => repos().pedidos.listar(estado), [estado?.estado]);
+  const pedidos = useVivo(() => repos().pedidos.listar(estado), [estado?.estado]);
   return { pedidos, cargando: !pedidos };
 }

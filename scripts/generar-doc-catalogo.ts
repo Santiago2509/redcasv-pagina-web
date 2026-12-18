@@ -21,6 +21,6 @@ for (const g of [18, 17, 16, 15]) {
   }
   md += `\n`;
 }
-md += `## Categorías de accesorios (vacías, listas para cargar)\n\nFundas · Cargadores y cables · MagSafe · Audio · Protectores de pantalla\n`;
+md += `## Categorías vacías, listas para cargar desde el panel\n\nAccesorios (Fundas, Cargadores y cables, MagSafe, Audio, Protectores de pantalla) y Cámaras (Insta360).\n`;
 fs.writeFileSync("docs/catalogo.md", md);
 console.log("docs/catalogo.md ✓");

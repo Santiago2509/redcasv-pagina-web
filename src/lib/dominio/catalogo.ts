@@ -176,12 +176,12 @@ export function filtrarProductos(
       case "nuevos":
         return (b.generacion ?? 0) - (a.generacion ?? 0) || b.creadoEn.localeCompare(a.creadoEn);
       default:
-        // Relevancia: destacados → disponibles → generación más reciente → precio
+        // Relevancia: generación más reciente → destacados → disponibles → precio menor
         return (
+          (b.generacion ?? 0) - (a.generacion ?? 0) ||
           Number(b.destacado) - Number(a.destacado) ||
           Number(estaDisponible(b)) - Number(estaDisponible(a)) ||
-          (b.generacion ?? 0) - (a.generacion ?? 0) ||
-          conPrecio(b) - conPrecio(a)
+          conPrecio(a) - conPrecio(b)
         );
     }
   });

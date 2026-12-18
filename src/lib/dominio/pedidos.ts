@@ -3,6 +3,7 @@
  */
 import { TIENDA } from "@/config/tienda";
 import type {
+  Modalidad,
   DatosCliente,
   EstadoPedido,
   ItemCarrito,
@@ -34,10 +35,10 @@ export function devuelveStockAlCancelar(estadoActual: EstadoPedido): boolean {
 }
 
 export const ETIQUETA_ESTADO: Record<EstadoPedido, string> = {
-  pendiente: "Pendiente de pago",
-  confirmado: "Pago confirmado",
-  preparando: "Preparando envío",
-  enviado: "Enviado",
+  pendiente: "Esperando anticipo",
+  confirmado: "Anticipo recibido",
+  preparando: "En importación",
+  enviado: "En camino",
   entregado: "Entregado",
   cancelado: "Cancelado",
 };
@@ -49,6 +50,7 @@ export interface LineaCarrito {
   producto: ProductoConVariantes;
   variante: Variante;
   subtotalCOP: number;
+  modalidad: Modalidad;
   /** Problema detectado al revalidar (agotado, sin precio, inactivo…). */
   problema?: string;
 }
@@ -59,6 +61,8 @@ export interface ResumenCarrito {
   subtotalCOP: number;
   envioCOP: number;
   totalCOP: number;
+  anticipoCOP: number;
+  saldoCOP: number;
   /** true si alguna línea impide pagar. */
   bloqueado: boolean;
 }
@@ -79,28 +83,45 @@ export function resumirCarrito(
     const hit = porVariante.get(item.varianteId);
     if (!hit) continue; // la variante fue eliminada: se descarta en silencio
     const { p, v } = hit;
+    const modalidad = modalidadPara(item.cantidad, v.stock);
     let problema: string | undefined;
     if (!p.activo || !v.activa) problema = "Ya no está disponible";
-    else if (v.stock <= 0) problema = "Agotado";
-    else if (item.cantidad > v.stock) problema = `Solo quedan ${v.stock}`;
-    lineas.push({ item, producto: p, variante: v, subtotalCOP: v.precioCOP * item.cantidad, problema });
+    else if (!TIENDA.ventaBajoPedido && v.stock <= 0) problema = "Agotado";
+    else if (!TIENDA.ventaBajoPedido && item.cantidad > v.stock) problema = `Solo quedan ${v.stock}`;
+    lineas.push({ item, producto: p, variante: v, subtotalCOP: v.precioCOP * item.cantidad, modalidad, problema });
   }
 
   const subtotalCOP = lineas.reduce((s, l) => s + l.subtotalCOP, 0);
   const envioCOP = TIENDA.envioIncluido ? 0 : TIENDA.costoEnvioCOP;
+  const totalCOP = subtotalCOP + envioCOP;
+  const { anticipoCOP, saldoCOP } = dividirPago(totalCOP);
   return {
     lineas,
     unidades: lineas.reduce((s, l) => s + l.item.cantidad, 0),
     subtotalCOP,
     envioCOP,
-    totalCOP: subtotalCOP + envioCOP,
+    totalCOP,
+    anticipoCOP,
+    saldoCOP,
     bloqueado: lineas.length === 0 || lineas.some((l) => l.problema),
   };
 }
 
-/** Cantidad permitida para agregar, respetando stock y tope por ítem. */
+/** Si hay unidades suficientes en bodega se entrega ya; si no, se importa. */
+export function modalidadPara(cantidad: number, stock: number): Modalidad {
+  return stock >= cantidad ? "inmediata" : "bajo-pedido";
+}
+
+/** Anticipo (50%, redondeado hacia arriba a la centena) y saldo contra entrega. */
+export function dividirPago(totalCOP: number): { anticipoCOP: number; saldoCOP: number } {
+  const anticipoCOP = Math.ceil((totalCOP * TIENDA.porcentajeAnticipo) / 100) * 100;
+  return { anticipoCOP, saldoCOP: totalCOP - anticipoCOP };
+}
+
+/** Cantidad permitida: tope por ítem y, si no se vende bajo pedido, el stock. */
 export function limitarCantidad(cantidad: number, stock: number): number {
-  return Math.max(0, Math.min(cantidad, stock, TIENDA.maxUnidadesPorItem));
+  const techo = TIENDA.ventaBajoPedido ? TIENDA.maxUnidadesPorItem : Math.min(stock, TIENDA.maxUnidadesPorItem);
+  return Math.max(0, Math.min(cantidad, techo));
 }
 
 /* ───────────── Pedido ───────────── */
@@ -123,6 +144,7 @@ export function itemsPedidoDesdeCarrito(resumen: ResumenCarrito): ItemPedido[] {
     capacidadGB: l.variante.capacidadGB,
     precioUnitarioCOP: l.variante.precioCOP,
     cantidad: l.item.cantidad,
+    modalidad: l.modalidad,
   }));
 }
 
@@ -150,6 +172,7 @@ export function mensajeWhatsApp(pedido: Pedido): string {
     ...lineas,
     "",
     `*Total: ${formatoCOP(pedido.totalCOP)}* (envío incluido)`,
+    `Anticipo 50%: ${formatoCOP(pedido.anticipoCOP)} · Saldo al recibir: ${formatoCOP(pedido.saldoCOP)}`,
     "",
     `Nombre: ${pedido.cliente.nombre}`,
     `Ciudad: ${pedido.cliente.ciudad}, ${pedido.cliente.departamento}`,

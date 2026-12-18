@@ -14,9 +14,9 @@ flowchart TD
   D --> F
   E --> F
   F --> G[Elige color y capacidad]
-  G --> H{¿Variante con stock?}
-  H -->|No| G2[Botón deshabilitado: Agotado] --> G
-  H -->|Sí| I{¿Qué hace?}
+  G --> H{¿Hay unidades en bodega?}
+  H -->|Sí| H1[Entrega inmediata] --> I{¿Qué hace?}
+  H -->|No| H2[Bajo pedido: se importa] --> I
   I -->|Agregar al carrito| J[Carrito]
   I -->|Preguntar por WhatsApp| W1([Abre WhatsApp con el modelo])
   J --> K[Revalidar carrito contra catálogo]
@@ -27,9 +27,9 @@ flowchart TD
   O --> P{¿Datos válidos?}
   P -->|No| O
   P -->|Sí| Q[crear pedido: transacción]
-  Q --> R{¿Stock suficiente?}
+  Q --> R{¿Variantes activas?}
   R -->|No| J
-  R -->|Sí| S[Pedido RC-AAMM-XXXX pendiente]
+  R -->|Sí| S[Pedido RC-AAMM-XXXX<br/>anticipo 50% · saldo al recibir]
   S --> T{Método de pago}
   T -->|WhatsApp · MVP| U([Abre WhatsApp con resumen])
   T -->|Pasarela · fase 2| V[Pago en pasarela] --> X{¿Aprobado?}
@@ -93,7 +93,7 @@ flowchart TD
   K -->|No| M
   L --> M[Ordenar]
   M --> N{orden}
-  N -->|relevancia| O[destacado → disponible → generación ↓ → precio ↓]
+  N -->|relevancia| O[generación ↓ → destacado → disponible → precio ↑]
   N -->|precio-asc / desc| P[por precio desde]
   N -->|nuevos| Q[generación ↓ → fecha ↓]
   O --> R[facetas resultado → opciones de filtros]
@@ -138,10 +138,11 @@ flowchart TD
   E --> F[resumirCarrito con precios de la BD]
   F --> G{¿Vacío o con problema?}
   G -->|Sí| H[[ROLLBACK]] --> H1[ErrorDominio STOCK_INSUFICIENTE / NO_DISPONIBLE]
-  G -->|No| I[Por cada línea: stock -= cantidad]
+  G -->|No| I[Por cada línea: si stock ≥ cantidad → inmediata, stock -= cantidad<br/>si no → bajo-pedido, no toca stock]
   I --> J[Generar código RC-AAMM-XXXX único]
   J --> K[Congelar ítems: nombre, color, cap, precio]
-  K --> L[INSERT pedido · estado pendiente · envío 0]
+  K --> K2[anticipo = ceil 50% · saldo = total − anticipo]
+  K2 --> L[INSERT pedido · estado pendiente · envío 0]
   L --> M[[COMMIT]]
   M --> N([Devolver pedido])
 ```
@@ -152,21 +153,22 @@ Tabla `TRANSICIONES` en `src/lib/dominio/pedidos.ts`, replicada en la función S
 
 ```mermaid
 stateDiagram-v2
-  [*] --> pendiente: crear pedido<br/>(stock descontado)
-  pendiente --> confirmado: pago recibido
+  [*] --> pendiente: crear pedido<br/>(Esperando anticipo)
+  pendiente --> confirmado: anticipo 50% recibido
   pendiente --> cancelado: no pagó / cliente desiste
-  confirmado --> preparando: alistando equipo
+  confirmado --> preparando: en importación y aduana
   confirmado --> cancelado
-  preparando --> enviado: guía de transportadora
+  preparando --> enviado: en camino · guía
   preparando --> cancelado
-  enviado --> entregado: cliente recibe
+  enviado --> entregado: recibe y paga el saldo
   entregado --> [*]
   cancelado --> [*]
 
   note right of cancelado
     Al cancelar desde pendiente,
-    confirmado o preparando
-    se DEVUELVE el stock.
+    confirmado o preparando se
+    devuelve el stock de los
+    ítems que salieron de bodega.
   end note
 ```
 

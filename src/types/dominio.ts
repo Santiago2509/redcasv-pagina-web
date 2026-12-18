@@ -94,11 +94,11 @@ export interface ItemCarrito {
 /* ───────────── Pedidos ───────────── */
 
 export type EstadoPedido =
-  | "pendiente" // creado, esperando pago/confirmación
-  | "confirmado" // pago recibido
-  | "preparando" // alistando el equipo
-  | "enviado" // entregado a la transportadora
-  | "entregado"
+  | "pendiente" // creado, esperando el anticipo del 50%
+  | "confirmado" // anticipo recibido
+  | "preparando" // en importación y nacionalización (o alistando si es inmediata)
+  | "enviado" // en camino al cliente
+  | "entregado" // recibido y saldo pagado
   | "cancelado";
 
 export type MetodoPago = "whatsapp" | "pasarela";
@@ -115,6 +115,8 @@ export interface DatosCliente {
   notas?: string;
 }
 
+export type Modalidad = "inmediata" | "bajo-pedido";
+
 /** Copia congelada del producto al momento de la compra. */
 export interface ItemPedido {
   varianteId: Id;
@@ -124,6 +126,8 @@ export interface ItemPedido {
   capacidadGB: number | null;
   precioUnitarioCOP: number;
   cantidad: number;
+  /** inmediata = salió de bodega (se descontó stock); bajo-pedido = se importa. */
+  modalidad: Modalidad;
 }
 
 export interface CambioEstado {
@@ -142,6 +146,10 @@ export interface Pedido {
   /** Siempre 0: el envío nacional va incluido en el precio. */
   envioCOP: number;
   totalCOP: number;
+  /** 50% que se paga al hacer el pedido. */
+  anticipoCOP: number;
+  /** Saldo que se paga al recibir el equipo. */
+  saldoCOP: number;
   metodoPago: MetodoPago;
   estado: EstadoPedido;
   historial: CambioEstado[];

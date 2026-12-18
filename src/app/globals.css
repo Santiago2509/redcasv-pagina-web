@@ -1,26 +1,99 @@
 @import "tailwindcss";
 
+/*
+ * Sistema visual Redcasv — tema oscuro.
+ * Sale de sus propias piezas: fondo negro puro, la franja degradada teal → lima
+ * del encabezado de su catálogo, y las ondas de líneas verdes.
+ */
+@theme {
+  --color-negro: #000000;
+  --color-superficie: #0a1212; /* paneles: negro con un tinte teal mínimo */
+  --color-superficie-2: #101c1c;
+  --color-linea: #1d2b2a;
+  --color-teal: #2e8a8c;
+  --color-turquesa: #22a99a;
+  --color-lima: #7cc242;
+  --color-hueso: #ecf1ec;
+  --color-niebla: #8d9c99;
+  --color-alerta: #f0b44c;
+  --color-error: #ff6b6b;
+
+  --font-sans: "Sora Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Escala tipográfica (proporción ~1.333 desde 16 px) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.75rem;
+  --text-4xl: 3.75rem;
+  --text-5xl: 5rem;
+
+  --ease-redcasv: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --franja: linear-gradient(100deg, #2e8a8c 0%, #22a99a 45%, #7cc242 100%);
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-negro);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-negro);
+  color: var(--color-hueso);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-lima);
+  color: var(--color-negro);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lima);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@utility bg-franja {
+  background-image: var(--franja);
+}
+
+@utility texto-franja {
+  background-image: var(--franja);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Corte diagonal de la franja del catálogo Redcasv */
+@utility corte-franja {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 2.25rem) 100%, 0 100%);
+}
+
+@utility contenedor {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
