@@ -1,0 +1,57 @@
+# CLAUDE.md — Redcasv página web
+
+Contexto para Claude Code. Léelo antes de tocar el código.
+
+## Qué es
+E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone 15 → iPhone 18 nuevos, importados **bajo pedido**, más accesorios y cámaras Insta360. Cliente de Santiago Urbina (desarrollador). Todo el texto de la interfaz va en **español de Colombia**.
+
+## Reglas de negocio que no se pueden romper
+- **Pago 50/50:** el cliente paga el 50% al pedir (anticipo) y el 50% al recibir (saldo). `dividirPago()` en `src/lib/dominio/pedidos.ts`.
+- **Bajo pedido:** sin unidades en bodega igual se puede comprar. `stock` = unidades para entrega inmediata. Cada ítem del pedido es `inmediata` (descuenta stock) o `bajo-pedido`.
+- **Envío incluido** en el precio: `envioCOP` siempre es 0.
+- El precio que se cobra se recalcula del catálogo al crear el pedido, nunca se toma del navegador.
+- Estados del pedido: pendiente → confirmado → preparando → enviado → entregado (cancelado desde los tres primeros). Etiquetas visibles: Esperando anticipo, Anticipo recibido, En importación, En camino, Entregado.
+- Modelos de EE. UU. son **solo eSIM** (se muestra en la ficha).
+- Precios del catálogo semilla son **provisionales** (USD Apple × TRM 4.000). Redcasv los ajusta en `/admin/productos`.
+
+Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendientes P-1…P-8), `docs/arquitectura.md`, `docs/flujos.md`, `docs/catalogo.md`.
+
+## Arquitectura
+- Next.js 16 (App Router) + TypeScript + Tailwind v4. `cacheComponents` está apagado a propósito (los datos viven en el navegador).
+- **Patrón Repository:** la UI solo usa `repos()` de `src/lib/datos`. Adaptadores:
+  - `local/` → Dexie / IndexedDB (actual). La semilla corre en el evento `populate` de Dexie; no escribir dentro de `useLiveQuery`.
+  - `supabase/` → listo, sin probar contra un proyecto real. Esquema en `supabase/migrations/0001_esquema_inicial.sql` (RLS + funciones `crear_pedido`, `cambiar_estado_pedido`).
+  - Cambio con `NEXT_PUBLIC_DATA_SOURCE=local|supabase`.
+- Reglas de negocio = funciones puras en `src/lib/dominio/` (probadas en `tests/`).
+- Hooks de lectura en `src/hooks/datos.ts` (`useProductos`, `useProducto`, `useCarrito`, `useCategorias`, `usePedidos`).
+
+## Marca y diseño
+- Tema oscuro, negro puro. Tokens en `src/app/globals.css`: teal `#2E8A8C`, turquesa `#22A99A`, lima `#7CC242`, hueso `#ECF1EC`, niebla `#8D9C99`.
+- Franja degradada teal→lima con corte diagonal (`bg-franja corte-franja`, componente `Franja`) y ondas de líneas (`Ondas`): vienen de los catálogos de Redcasv.
+- Tipografía: Sora Variable (@fontsource, sin Google Fonts). El logo usa Ubuntu convertido a trazos.
+- Logo: `src/components/marca/logo-geometria.ts` (reconstrucción vectorial; pendiente recibir el original). Pantalla de carga animada: `PantallaCarga.tsx` (una vez por sesión, respeta reducir movimiento). SVG sueltos en `public/marca/`.
+- Sin fotos de Apple: `VisualProducto` dibuja el número de generación hasta que el admin sube fotos.
+- Evitar: etiquetas en MAYÚSCULAS, tarjetas genéricas con sombra, acentuar una sola palabra del titular.
+
+## Comandos
+```bash
+npm run dev        # http://localhost:3000 · panel en /admin (clave local: NEXT_PUBLIC_ADMIN_PIN o "redcasv")
+npm test           # Vitest + fake-indexeddb
+npm run typecheck
+npm run lint
+npm run build
+npx tsx scripts/generar-doc-catalogo.ts   # regenera docs/catalogo.md
+npm run sembrar:supabase                  # cuando exista el proyecto Supabase
+```
+Antes de cada commit: `npm test && npm run typecheck && npm run lint`.
+
+## Contacto de Redcasv (en `src/config/tienda.ts`)
+WhatsApp +57 302 312 3599 · Red.cassv@gmail.com · Carrera 22 # 17-20, Local 304.
+
+## Pendientes (siguiente trabajo)
+1. Pasarela de pago para el anticipo (Wompi / ePayco / Mercado Pago: por definir).
+2. Conectar Supabase y probar el adaptador + Cloudinary para fotos.
+3. Confirmar con Redcasv: tiempo de entrega bajo pedido, garantía, retoma de equipos, precios reales.
+4. Cargar productos Insta360 y accesorios desde el panel.
+5. Reemplazar el logo reconstruido por el vector original si lo envían.
+6. Textos legales definitivos en `src/app/(tienda)/informacion/[pagina]`.
