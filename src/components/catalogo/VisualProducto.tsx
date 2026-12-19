@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- en modo local las fotos son data URLs */
+import { FOTOS_CATALOGO } from "@/data/fotos-catalogo";
 import type { Producto } from "@/types/dominio";
 
 /**
@@ -23,10 +24,19 @@ export function VisualProducto({
   const fotos = [...producto.imagenes].sort((a, b) => a.orden - b.orden);
   const foto = fotos.find((f) => f.color === colorSel?.nombre) ?? fotos[0];
 
-  if (foto) {
+  // Sin fotos propias: foto de referencia del catálogo. Si se pidió un color concreto
+  // (ficha, carrito) solo se usa la foto de ese color, para no mostrar otro tono.
+  const referencias = fotos.length ? [] : (FOTOS_CATALOGO[producto.slug] ?? []);
+  const referencia = color
+    ? referencias.find((r) => r.colores.includes(color))
+    : referencias[0];
+
+  if (foto || referencia) {
+    const url = foto ? foto.url : referencia!.url;
+    const alt = foto ? foto.alt || producto.nombre : `${producto.nombre}${color ? ` ${color}` : ""}`;
     return (
       <div className={`relative overflow-hidden bg-superficie ${className}`}>
-        <img src={foto.url} alt={foto.alt || producto.nombre} className="size-full object-contain p-[8%]" loading="lazy" />
+        <img src={url} alt={alt} className="size-full object-contain p-[8%]" loading="lazy" />
       </div>
     );
   }
