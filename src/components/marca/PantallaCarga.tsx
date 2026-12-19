@@ -8,10 +8,11 @@
  *  0.90 s  "Redcasv" se dibuja trazo a trazo y luego se rellena
  *  1.75 s  "GRUPO EMPRESARIAL" aparece letra por letra
  *  2.05 s  un brillo recorre el logo y la franja degradada se abre debajo
- *  2.90 s  la pantalla se desvanece y deja ver la tienda
+ *  2.90 s  la pantalla sube como un telón y deja ver la portada de la tienda
  *
  * Se muestra una vez por sesión del navegador. Con "reducir movimiento" activo
- * aparece el logo quieto un instante. Un clic o una tecla la cierra.
+ * aparece el logo quieto un instante y se desvanece. Un clic, una tecla o
+ * intentar bajar con la rueda o el dedo la cierran antes.
  */
 import { useEffect, useState } from "react";
 import { COLOR_LIMA, COLOR_TEAL, TAGLINE, TRIANGULOS, WORDMARK } from "./logo-geometria";
@@ -19,7 +20,7 @@ import s from "./pantalla-carga.module.css";
 
 const CLAVE = "redcasv-intro-vista";
 const DURACION_MS = 2900;
-const SALIDA_MS = 550;
+const SALIDA_MS = 950;
 
 type Fase = "oculta" | "entrando" | "saliendo";
 
@@ -50,19 +51,23 @@ export function PantallaCarga() {
 
     const salir = () => setFase((f) => (f === "entrando" ? "saliendo" : f));
     const t1 = window.setTimeout(salir, total);
-    window.addEventListener("keydown", salir, { once: true });
+    // Si el cliente intenta bajar antes de que termine, el telón sube de una vez
+    const eventos = ["keydown", "wheel", "touchmove"] as const;
+    eventos.forEach((e) => window.addEventListener(e, salir, { once: true, passive: true }));
     return () => {
       window.clearTimeout(t1);
-      window.removeEventListener("keydown", salir);
+      eventos.forEach((e) => window.removeEventListener(e, salir));
     };
   }, []);
 
   useEffect(() => {
     if (fase !== "saliendo") return;
+    window.scrollTo(0, 0); // la portada queda arriba, justo debajo del telón
+    const reducir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const t = window.setTimeout(() => {
       setFase("oculta");
       document.documentElement.style.overflow = "";
-    }, SALIDA_MS);
+    }, reducir ? 400 : SALIDA_MS);
     return () => window.clearTimeout(t);
   }, [fase]);
 

@@ -8,24 +8,40 @@
   gap: 2.25rem;
   background: #000;
   cursor: pointer;
-  transition:
-    opacity 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0.55s;
+  /* Salida tipo telón: la pantalla sube y deja ver la portada, como si la página bajara sola */
+  transition: transform 0.95s cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+}
+
+/* Borde inferior con la franja de la marca: se ve mientras el telón sube */
+.pantalla::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(100deg, #2e8a8c 0%, #22a99a 45%, #7cc242 100%);
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
 .saliendo {
-  opacity: 0;
-  visibility: hidden;
+  transform: translateY(-100%);
+}
+.saliendo::after {
+  opacity: 1;
 }
 .saliendo .logo {
-  transform: scale(0.94);
+  transform: translateY(-12vh) scale(0.94);
+  opacity: 0.4;
 }
 
 .logo {
   width: min(78vw, 26rem);
   height: auto;
   overflow: visible;
-  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 0.95s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.95s;
 }
 
 /* ───── Triángulos ───── */
@@ -133,6 +149,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Sin movimiento: se desvanece en lugar de subir */
+  .pantalla {
+    transition:
+      opacity 0.4s,
+      visibility 0.4s;
+  }
+  .saliendo {
+    transform: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .saliendo .logo {
+    transform: none;
+  }
   .tri,
   .letra,
   .tag,
