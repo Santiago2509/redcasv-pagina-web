@@ -10,7 +10,8 @@
  *  2.05 s  un brillo recorre el logo y la franja degradada se abre debajo
  *  2.90 s  la pantalla sube como un telón y deja ver la portada de la tienda
  *
- * Se muestra una vez por sesión del navegador. Con "reducir movimiento" activo
+ * Va en la página de inicio y se muestra cada vez que alguien entra a ella
+ * (las demás páginas no la tienen). Con "reducir movimiento" activo
  * aparece el logo quieto un instante y se desvanece. Un clic, una tecla o
  * intentar bajar con la rueda o el dedo la cierran antes.
  */
@@ -18,33 +19,15 @@ import { useEffect, useState } from "react";
 import { COLOR_LIMA, COLOR_TEAL, TAGLINE, TRIANGULOS, WORDMARK } from "./logo-geometria";
 import s from "./pantalla-carga.module.css";
 
-const CLAVE = "redcasv-intro-vista";
 const DURACION_MS = 2900;
 const SALIDA_MS = 950;
 
 type Fase = "oculta" | "entrando" | "saliendo";
 
-/** Se decide una sola vez por carga de página (el modo estricto de React monta dos veces). */
-let mostrarEnEstaCarga: boolean | null = null;
-function debeMostrarse(): boolean {
-  if (mostrarEnEstaCarga !== null) return mostrarEnEstaCarga;
-  try {
-    mostrarEnEstaCarga = sessionStorage.getItem(CLAVE) !== "1";
-    sessionStorage.setItem(CLAVE, "1");
-  } catch {
-    mostrarEnEstaCarga = true; // modo privado: se muestra igual
-  }
-  return mostrarEnEstaCarga;
-}
-
 export function PantallaCarga() {
   const [fase, setFase] = useState<Fase>("entrando");
 
   useEffect(() => {
-    if (!debeMostrarse()) {
-      const id = requestAnimationFrame(() => setFase("oculta"));
-      return () => cancelAnimationFrame(id);
-    }
     const reducir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const total = reducir ? 700 : DURACION_MS;
     document.documentElement.style.overflow = "hidden";
@@ -57,6 +40,7 @@ export function PantallaCarga() {
     return () => {
       window.clearTimeout(t1);
       eventos.forEach((e) => window.removeEventListener(e, salir));
+      document.documentElement.style.overflow = ""; // por si se sale del inicio a mitad de la animación
     };
   }, []);
 

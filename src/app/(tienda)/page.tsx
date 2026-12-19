@@ -5,6 +5,7 @@ import { Ondas } from "@/components/layout/Ondas";
 import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
 import { VisualProducto } from "@/components/catalogo/VisualProducto";
 import { BotonEnlace } from "@/components/ui/Boton";
+import { PantallaCarga } from "@/components/marca/PantallaCarga";
 import { TIENDA } from "@/config/tienda";
 import { useCategorias, useProducto, useProductos } from "@/hooks/datos";
 import { formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
@@ -29,6 +30,7 @@ export default function Inicio() {
 
   return (
     <>
+      <PantallaCarga />
       {/* ───────── Hero ───────── */}
       <section className="relative overflow-hidden">
         <Ondas className="absolute inset-x-0 top-[38%] -z-0 h-[46%] w-[200%] opacity-60 md:top-[30%] md:h-[60%]" id="hero" />
