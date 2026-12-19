@@ -10,20 +10,10 @@ import { Boton } from "@/components/ui/Boton";
 import { useCategorias } from "@/hooks/datos";
 import { ErrorDominio, repos } from "@/lib/datos";
 import { formatoCapacidad, slugify } from "@/lib/dominio/catalogo";
+import { optimizarImagen } from "@/lib/navegador/imagenes";
 import type { ColorOpcion, ImagenProducto, TipoProducto } from "@/types/dominio";
 
 const CAPACIDADES = [64, 128, 256, 512, 1024, 2048];
-
-/** Redimensiona en el navegador a ≤1600 px y convierte a WebP antes de guardar. */
-async function optimizar(archivo: File): Promise<Blob> {
-  const bmp = await createImageBitmap(archivo);
-  const escala = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const lienzo = document.createElement("canvas");
-  lienzo.width = Math.round(bmp.width * escala);
-  lienzo.height = Math.round(bmp.height * escala);
-  lienzo.getContext("2d")!.drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
-  return new Promise((ok) => lienzo.toBlob((b) => ok(b!), "image/webp", 0.85));
-}
 
 export default function NuevoProducto() {
   const router = useRouter();
@@ -46,7 +36,7 @@ export default function NuevoProducto() {
   const subirFotos = async (files: FileList | null) => {
     if (!files) return;
     for (const f of Array.from(files)) {
-      const blob = await optimizar(f);
+      const blob = await optimizarImagen(f);
       const url = await repos().imagenes.subir(blob, `${slugify(nombre || "producto")}-${Date.now()}.webp`);
       setImagenes((imgs) => [...imgs, { id: crypto.randomUUID(), url, alt: nombre, orden: imgs.length }]);
     }

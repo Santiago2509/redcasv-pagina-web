@@ -1,12 +1,14 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- en modo local las fotos son data URLs */
 import Link from "next/link";
 import { useState } from "react";
 import { VisualProducto } from "@/components/catalogo/VisualProducto";
 import { BotonEnlace } from "@/components/ui/Boton";
 import { useProductos } from "@/hooks/datos";
-import { repos } from "@/lib/datos";
-import { formatoCapacidad, formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
-import type { ProductoConVariantes, Variante } from "@/types/dominio";
+import { ErrorDominio, repos } from "@/lib/datos";
+import { formatoCapacidad, formatoCOP, precioDesde, slugify } from "@/lib/dominio/catalogo";
+import { optimizarImagen } from "@/lib/navegador/imagenes";
+import type { ImagenProducto, ProductoConVariantes, Variante } from "@/types/dominio";
 
 export default function AdminProductos() {
   const [q, setQ] = useState("");
@@ -91,6 +93,9 @@ function EditorVariantes({ producto }: { producto: ProductoConVariantes }) {
         <Link href={`/productos/${producto.slug}`} className="ml-auto text-niebla underline underline-offset-4 hover:text-lima">Ver en la tienda</Link>
       </div>
 
+      <EditorDatos producto={producto} guardarProducto={guardarProducto} />
+      <EditorFotos producto={producto} guardarProducto={guardarProducto} />
+
       <h3 className="mt-6 text-sm text-niebla">Mismo precio para todos los colores</h3>
       <div className="mt-2 flex flex-wrap gap-3">
         {caps.map((gb) => (
@@ -125,6 +130,113 @@ function EditorVariantes({ producto }: { producto: ProductoConVariantes }) {
           </tbody>
         </table>
       </div>
+
+      <BotonEliminar producto={producto} />
+    </div>
+  );
+}
+
+type Guardar = (cambios: Partial<ProductoConVariantes>) => Promise<void>;
+
+function EditorDatos({ producto, guardarProducto }: { producto: ProductoConVariantes; guardarProducto: Guardar }) {
+  const [nombre, setNombre] = useState(producto.nombre);
+  const [descripcion, setDescripcion] = useState(producto.descripcion ?? "");
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const cambio = nombre.trim() !== producto.nombre || descripcion !== (producto.descripcion ?? "");
+
+  const guardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nombre.trim()) return setAviso({ ok: false, texto: "El nombre no puede quedar vacío." });
+    try {
+      // El enlace del producto se mantiene aunque cambie el nombre, para no romper links ya compartidos.
+      await guardarProducto({ nombre: nombre.trim(), descripcion });
+      setAviso({ ok: true, texto: "Datos guardados." });
+    } catch (err) {
+      setAviso({ ok: false, texto: err instanceof ErrorDominio ? err.message : "No se pudo guardar." });
+    }
+  };
+
+  const campo = "mt-1.5 w-full rounded-lg border border-linea bg-negro px-3 py-2 text-sm focus:border-turquesa focus:outline-none";
+  return (
+    <form onSubmit={guardar} className="mt-6 grid gap-3">
+      <label className="text-sm text-niebla">Nombre
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} className={campo} />
+      </label>
+      <label className="text-sm text-niebla">Descripción
+        <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={3} className={campo} />
+      </label>
+      <div className="flex items-center gap-4">
+        <button disabled={!cambio} className="text-sm text-lima hover:underline disabled:text-niebla disabled:no-underline">Guardar datos</button>
+        {aviso && <p className={`text-sm ${aviso.ok ? "text-lima" : "text-error"}`} aria-live="polite">{aviso.texto}</p>}
+      </div>
+    </form>
+  );
+}
+
+function EditorFotos({ producto, guardarProducto }: { producto: ProductoConVariantes; guardarProducto: Guardar }) {
+  const fotos = [...producto.imagenes].sort((a, b) => a.orden - b.orden);
+  const [subiendo, setSubiendo] = useState(false);
+  const [error, setError] = useState("");
+
+  const guardarFotos = (lista: ImagenProducto[]) => guardarProducto({ imagenes: lista.map((f, i) => ({ ...f, orden: i })) });
+
+  const subir = async (archivos: FileList | null) => {
+    if (!archivos?.length) return;
+    setError("");
+    setSubiendo(true);
+    try {
+      const nuevas: ImagenProducto[] = [];
+      for (const archivo of Array.from(archivos)) {
+        const blob = await optimizarImagen(archivo);
+        const id = crypto.randomUUID();
+        const url = await repos().imagenes.subir(blob, `${slugify(producto.nombre)}-${id.slice(0, 8)}.webp`);
+        nuevas.push({ id, url, alt: producto.nombre, orden: 0 });
+      }
+      await guardarFotos([...fotos, ...nuevas]);
+    } catch {
+      setError("No se pudo subir la foto. Prueba con un archivo JPG, PNG o WebP.");
+    } finally {
+      setSubiendo(false);
+    }
+  };
+
+  return (
+    <div className="mt-6">
+      <h3 className="text-sm text-niebla">Fotos</h3>
+      <ul className="mt-2 flex flex-wrap gap-3">
+        {fotos.map((f, i) => (
+          <li key={f.id} className="relative">
+            <img src={f.url} alt={f.alt || producto.nombre} className="size-24 rounded-xl border border-linea object-cover" />
+            {i === 0 ? (
+              <span className="absolute bottom-1 left-1 rounded bg-negro/80 px-1.5 text-[0.65rem]">Portada</span>
+            ) : (
+              <button type="button" onClick={() => guardarFotos([f, ...fotos.filter((x) => x.id !== f.id)])} className="absolute bottom-1 left-1 rounded bg-negro/80 px-1.5 text-[0.65rem] hover:text-lima">
+                Hacer portada
+              </button>
+            )}
+            <button type="button" aria-label="Quitar foto" onClick={() => guardarFotos(fotos.filter((x) => x.id !== f.id))} className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-superficie-2 text-xs hover:text-error">×</button>
+          </li>
+        ))}
+        <li>
+          <label className="grid size-24 cursor-pointer place-items-center rounded-xl border border-dashed border-linea px-2 text-center text-xs text-niebla hover:border-turquesa">
+            {subiendo ? "Subiendo…" : "Agregar fotos"}
+            <input type="file" accept="image/*" multiple disabled={subiendo} className="sr-only" onChange={(e) => { subir(e.target.files); e.target.value = ""; }} />
+          </label>
+        </li>
+      </ul>
+      {error && <p className="mt-2 text-sm text-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function BotonEliminar({ producto }: { producto: ProductoConVariantes }) {
+  const eliminar = async () => {
+    if (!window.confirm(`¿Eliminar "${producto.nombre}"? Esta acción no se puede deshacer. Si solo quieres ocultarlo, desmarca "Visible en la tienda".`)) return;
+    await repos().catalogo.eliminarProducto(producto.id);
+  };
+  return (
+    <div className="mt-8 border-t border-linea pt-4">
+      <button type="button" onClick={eliminar} className="text-sm text-niebla hover:text-error">Eliminar producto</button>
     </div>
   );
 }
