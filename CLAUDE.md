@@ -35,8 +35,8 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 - Tema oscuro, negro puro. Tokens en `src/app/globals.css`: teal `#2E8A8C`, turquesa `#22A99A`, lima `#7CC242`, hueso `#ECF1EC`, niebla `#8D9C99`.
 - Franja degradada teal→lima con corte diagonal (`bg-franja corte-franja`, componente `Franja`) y ondas de líneas (`Ondas`): vienen de los catálogos de Redcasv.
 - Tipografía: Sora Variable (@fontsource, sin Google Fonts). El logo usa Ubuntu convertido a trazos.
-- Logo: `src/components/marca/logo-geometria.ts` (reconstrucción vectorial; pendiente recibir el original). Pantalla de carga animada: `PantallaCarga.tsx` (una vez por sesión, respeta reducir movimiento). SVG sueltos en `public/marca/`.
-- Sin fotos de Apple: `VisualProducto` dibuja el número de generación hasta que el admin sube fotos.
+- Logo: `src/components/marca/logo-geometria.ts` (reconstrucción vectorial; pendiente recibir el original). Pantalla de carga animada: `PantallaCarga.tsx`, solo en la página de inicio y en cada entrada; al terminar sube como telón (respeta reducir movimiento). SVG sueltos en `public/marca/`.
+- Fotos: las que sube el admin mandan. Si no hay, `VisualProducto` usa fotos de referencia de `src/data/fotos-catalogo.ts` (`public/productos/`, solo del color elegido) y, si tampoco hay, dibuja el número de generación.
 - Evitar: etiquetas en MAYÚSCULAS, tarjetas genéricas con sombra, acentuar una sola palabra del titular.
 
 ## Comandos
