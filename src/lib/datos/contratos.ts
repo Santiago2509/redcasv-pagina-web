@@ -18,6 +18,7 @@ import type {
   Pedido,
   Producto,
   ProductoConVariantes,
+  TasaDolar,
   Variante,
 } from "@/types/dominio";
 
@@ -36,7 +37,7 @@ export interface CatalogoRepositorio {
   /** Crea o actualiza el producto y reemplaza su conjunto de variantes. */
   guardarProducto(p: NuevoProducto, variantes: NuevaVariante[]): Promise<ProductoConVariantes>;
   eliminarProducto(id: Id): Promise<void>;
-  actualizarVariante(id: Id, cambios: Partial<Pick<Variante, "precioCOP" | "precioAnteriorCOP" | "stock" | "activa">>): Promise<Variante>;
+  actualizarVariante(id: Id, cambios: Partial<Pick<Variante, "precioCOP" | "precioUSD" | "precioAnteriorCOP" | "stock" | "activa">>): Promise<Variante>;
 }
 
 export interface CrearPedidoEntrada {
@@ -82,12 +83,19 @@ export interface AuthAdmin {
   cerrar(): Promise<void>;
 }
 
+/** Tasa del dólar con la que se pasan a pesos los precios en USD. */
+export interface DolarRepositorio {
+  obtener(): Promise<TasaDolar>;
+  guardar(tasa: TasaDolar): Promise<void>;
+}
+
 export interface Repositorios {
   catalogo: CatalogoRepositorio;
   pedidos: PedidoRepositorio;
   carrito: CarritoRepositorio;
   imagenes: AlmacenImagenes;
   auth: AuthAdmin;
+  dolar: DolarRepositorio;
 }
 
 export class ErrorDominio extends Error {

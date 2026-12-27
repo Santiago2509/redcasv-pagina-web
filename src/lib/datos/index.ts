@@ -24,7 +24,7 @@ export function repos(): Repositorios {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     );
     // El carrito sigue siendo local en el dispositivo; las imágenes van a Cloudinary.
-    cache = crearRepositoriosSupabase(sb, { carrito: local.carrito, imagenes: crearAlmacenCloudinary() });
+    cache = crearRepositoriosSupabase(sb, { carrito: local.carrito, imagenes: crearAlmacenCloudinary(), dolar: local.dolar });
   } else {
     cache = local;
   }

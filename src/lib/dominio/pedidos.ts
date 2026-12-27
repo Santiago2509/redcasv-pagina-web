@@ -143,6 +143,7 @@ export function itemsPedidoDesdeCarrito(resumen: ResumenCarrito): ItemPedido[] {
     color: l.variante.color,
     capacidadGB: l.variante.capacidadGB,
     precioUnitarioCOP: l.variante.precioCOP,
+    ...(l.variante.precioUSD ? { precioUnitarioUSD: l.variante.precioUSD } : {}),
     cantidad: l.item.cantidad,
     modalidad: l.modalidad,
   }));

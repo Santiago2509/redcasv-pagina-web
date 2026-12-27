@@ -2,11 +2,13 @@
 /* eslint-disable @next/next/no-img-element -- en modo local las fotos son data URLs */
 import Link from "next/link";
 import { useState } from "react";
+import { AvisoTasa } from "@/components/admin/AvisoTasa";
 import { VisualProducto } from "@/components/catalogo/VisualProducto";
 import { BotonEnlace } from "@/components/ui/Boton";
-import { useProductos } from "@/hooks/datos";
+import { useProductos, useTasa } from "@/hooks/datos";
 import { ErrorDominio, repos } from "@/lib/datos";
 import { formatoCapacidad, formatoCOP, precioDesde, slugify } from "@/lib/dominio/catalogo";
+import { formatoUSD, leerUSD, usdACOP } from "@/lib/dominio/moneda";
 import { optimizarImagen } from "@/lib/navegador/imagenes";
 import type { ImagenProducto, ProductoConVariantes, Variante } from "@/types/dominio";
 
@@ -20,7 +22,8 @@ export default function AdminProductos() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extralight tracking-tight">Productos y precios</h1>
-          <p className="mt-1 text-sm text-niebla">Abre un producto para editar el precio y las unidades en bodega de cada variante.</p>
+          <p className="mt-1 text-sm text-niebla">Pon los precios en dólares: el cliente los ve en pesos con el dólar del día. El precio en dólares ya debe incluir el envío y tu ganancia.</p>
+          <AvisoTasa className="mt-2" />
         </div>
         <BotonEnlace href="/admin/productos/nuevo">Nuevo producto</BotonEnlace>
       </div>
@@ -79,10 +82,11 @@ function EditorVariantes({ producto }: { producto: ProductoConVariantes }) {
     await r.guardarProducto({ ...resto, ...cambios, id }, variantes);
   };
   const aplicarPrecioCapacidad = async (gb: number | null) => {
-    const valor = Number(precioCap[String(gb)]?.replace(/\D/g, ""));
-    if (!valor) return;
-    for (const v of producto.variantes.filter((x) => x.capacidadGB === gb)) await r.actualizarVariante(v.id, { precioCOP: valor });
-    setGuardado(`Precio de ${formatoCapacidad(gb) || "todas"} actualizado en todos los colores.`);
+    const usd = leerUSD(precioCap[String(gb)] ?? "");
+    if (!(usd > 0)) return;
+    for (const v of producto.variantes.filter((x) => x.capacidadGB === gb)) await r.actualizarVariante(v.id, { precioUSD: usd });
+    setPrecioCap((p) => ({ ...p, [String(gb)]: "" }));
+    setGuardado(`${formatoCapacidad(gb) || "Precio"}: ${formatoUSD(usd)} en todos los colores.`);
   };
 
   return (
@@ -96,14 +100,15 @@ function EditorVariantes({ producto }: { producto: ProductoConVariantes }) {
       <EditorDatos producto={producto} guardarProducto={guardarProducto} />
       <EditorFotos producto={producto} guardarProducto={guardarProducto} />
 
-      <h3 className="mt-6 text-sm text-niebla">Mismo precio para todos los colores</h3>
+      <h3 className="mt-6 text-sm text-niebla">Mismo precio en dólares para todos los colores</h3>
       <div className="mt-2 flex flex-wrap gap-3">
         {caps.map((gb) => (
           <form key={String(gb)} className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); aplicarPrecioCapacidad(gb); }}>
             <label className="w-14 text-sm">{formatoCapacidad(gb) || "Precio"}</label>
             <input
-              inputMode="numeric"
-              placeholder="$"
+              inputMode="decimal"
+              placeholder="US$"
+              aria-label={`Precio en dólares ${formatoCapacidad(gb) || ""} para todos los colores`}
               value={precioCap[String(gb)] ?? ""}
               onChange={(e) => setPrecioCap((s) => ({ ...s, [String(gb)]: e.target.value }))}
               className="w-32 rounded-lg border border-linea bg-negro px-3 py-1.5 text-sm"
@@ -120,13 +125,14 @@ function EditorVariantes({ producto }: { producto: ProductoConVariantes }) {
             <tr>
               <th className="py-2 font-normal">Color</th>
               <th className="py-2 font-normal">Capacidad</th>
-              <th className="py-2 font-normal">Precio COP</th>
+              <th className="py-2 font-normal">Precio US$</th>
+              <th className="py-2 font-normal">El cliente ve</th>
               <th className="py-2 font-normal">En bodega</th>
               <th className="py-2 font-normal">Activa</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-linea">
-            {producto.variantes.map((v) => <FilaVariante key={`${v.id}-${v.precioCOP}-${v.stock}`} v={v} hex={producto.colores.find((c) => c.nombre === v.color)?.hex} />)}
+            {producto.variantes.map((v) => <FilaVariante key={`${v.id}-${v.precioUSD}-${v.precioCOP}-${v.stock}`} v={v} hex={producto.colores.find((c) => c.nombre === v.color)?.hex} />)}
           </tbody>
         </table>
       </div>
@@ -243,10 +249,13 @@ function BotonEliminar({ producto }: { producto: ProductoConVariantes }) {
 
 function FilaVariante({ v, hex }: { v: Variante; hex?: string }) {
   const r = repos().catalogo;
-  const [precio, setPrecio] = useState(String(v.precioCOP));
+  const { tasa } = useTasa();
+  const [precio, setPrecio] = useState(v.precioUSD != null ? String(v.precioUSD) : "");
+  const usdEscrito = leerUSD(precio);
+  // Vista previa mientras escribe; si no, el precio en pesos ya calculado
+  const vistaCOP = usdEscrito > 0 && tasa ? usdACOP(usdEscrito, tasa) : v.precioCOP;
   const guardarPrecio = () => {
-    const n = Number(precio.replace(/\D/g, ""));
-    if (n && n !== v.precioCOP) r.actualizarVariante(v.id, { precioCOP: n });
+    if (usdEscrito > 0 && usdEscrito !== v.precioUSD) r.actualizarVariante(v.id, { precioUSD: usdEscrito });
   };
   return (
     <tr>
@@ -259,16 +268,18 @@ function FilaVariante({ v, hex }: { v: Variante; hex?: string }) {
       <td className="py-2">{formatoCapacidad(v.capacidadGB) || "—"}</td>
       <td className="py-2">
         <input
-          aria-label={`Precio ${v.color} ${formatoCapacidad(v.capacidadGB)}`}
-          inputMode="numeric"
+          aria-label={`Precio en dólares ${v.color} ${formatoCapacidad(v.capacidadGB)}`}
+          inputMode="decimal"
+          placeholder={v.precioUSD == null ? "Fijo en pesos" : "US$"}
           value={precio}
           onChange={(e) => setPrecio(e.target.value)}
           onBlur={guardarPrecio}
           onKeyDown={(e) => e.key === "Enter" && guardarPrecio()}
-          className={`w-32 rounded-lg border bg-negro px-2 py-1 ${v.precioProvisional ? "border-alerta/60" : "border-linea"}`}
+          className={`w-28 rounded-lg border bg-negro px-2 py-1 ${v.precioProvisional ? "border-alerta/60" : "border-linea"}`}
         />
         {v.precioProvisional && <span className="ml-2 text-xs text-alerta">provisional</span>}
       </td>
+      <td className="py-2 whitespace-nowrap text-niebla" aria-label={`Precio en pesos ${v.color} ${formatoCapacidad(v.capacidadGB)}`}>{formatoCOP(vistaCOP)}</td>
       <td className="py-2">
         <input
           aria-label={`Unidades en bodega ${v.color} ${formatoCapacidad(v.capacidadGB)}`}

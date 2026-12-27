@@ -9,9 +9,49 @@ import type { Categoria, Producto, Variante } from "@/types/dominio";
 import { MODELOS_IPHONE } from "./catalogo-iphone";
 
 /** Versión de la semilla: subirla fuerza re-sembrar bases locales vacías de catálogo. */
-export const VERSION_SEMILLA = 1;
+export const VERSION_SEMILLA = 2;
 
 const AHORA = "2026-12-18T00:00:00.000Z";
+
+
+/**
+ * Categorías que aparecen en el menú superior (Mac, iPad, Watch, AirPods, Hogar).
+ * Se agregaron en la versión 2 de la semilla; db.ts las inserta también en
+ * navegadores que ya tenían la tienda abierta.
+ */
+const raiz = (id: string, slug: string, nombre: string, orden: number): Categoria => ({ id, slug, nombre, padreId: null, orden, activa: true });
+const hija = (padreId: string, slug: string, nombre: string, orden: number): Categoria => ({
+  id: `cat-${slug}`, slug, nombre, padreId, orden, activa: true,
+});
+export const CATEGORIAS_MENU: Categoria[] = [
+  raiz("cat-mac", "mac", "Mac", 4),
+  hija("cat-mac", "macbook-air", "MacBook Air", 1),
+  hija("cat-mac", "macbook-pro", "MacBook Pro", 2),
+  hija("cat-mac", "imac", "iMac", 3),
+  hija("cat-mac", "mac-mini", "Mac mini", 4),
+  hija("cat-mac", "mac-studio", "Mac Studio", 5),
+  hija("cat-mac", "pantallas", "Pantallas", 6),
+  raiz("cat-ipad", "ipad", "iPad", 5),
+  hija("cat-ipad", "ipad-pro", "iPad Pro", 1),
+  hija("cat-ipad", "ipad-air", "iPad Air", 2),
+  hija("cat-ipad", "ipad-estandar", "iPad", 3),
+  hija("cat-ipad", "ipad-mini", "iPad mini", 4),
+  hija("cat-ipad", "apple-pencil", "Apple Pencil", 5),
+  hija("cat-ipad", "teclados-ipad", "Teclados para iPad", 6),
+  raiz("cat-watch", "apple-watch", "Apple Watch", 6),
+  hija("cat-watch", "apple-watch-series", "Apple Watch Series", 1),
+  hija("cat-watch", "apple-watch-ultra", "Apple Watch Ultra", 2),
+  hija("cat-watch", "apple-watch-se", "Apple Watch SE", 3),
+  hija("cat-watch", "correas", "Correas", 4),
+  raiz("cat-airpods", "airpods", "AirPods", 7),
+  hija("cat-airpods", "airpods-estandar", "AirPods", 1),
+  hija("cat-airpods", "airpods-pro", "AirPods Pro", 2),
+  hija("cat-airpods", "airpods-max", "AirPods Max", 3),
+  raiz("cat-hogar", "hogar", "Hogar", 8),
+  hija("cat-hogar", "apple-tv", "Apple TV", 1),
+  hija("cat-hogar", "homepod", "HomePod", 2),
+  hija("cat-hogar", "homepod-mini", "HomePod mini", 3),
+];
 
 export const CATEGORIAS_SEMILLA: Categoria[] = [
   { id: "cat-iphone", slug: "iphone", nombre: "iPhone", padreId: null, orden: 1, activa: true },
@@ -27,7 +67,17 @@ export const CATEGORIAS_SEMILLA: Categoria[] = [
   { id: "cat-protectores", slug: "protectores", nombre: "Protectores de pantalla", padreId: "cat-accesorios", orden: 5, activa: true },
   { id: "cat-camaras", slug: "camaras", nombre: "Cámaras", padreId: null, orden: 3, activa: true },
   { id: "cat-insta360", slug: "insta360", nombre: "Insta360", padreId: "cat-camaras", orden: 1, activa: true },
+  ...CATEGORIAS_MENU,
 ];
+
+/** Precio en dólares de cada variante del catálogo semilla (id de variante → USD). */
+export function preciosUSDSemilla(): Map<string, number> {
+  const mapa = new Map<string, number>();
+  for (const m of MODELOS_IPHONE)
+    for (const color of m.colores)
+      for (const [gb, usd] of Object.entries(m.usd)) mapa.set(`var-${m.slug}-${slugify(color.nombre)}-${gb}`, usd);
+  return mapa;
+}
 
 /** USD → COP redondeado hacia arriba a la decena de mil. */
 export function precioProvisionalCOP(usd: number): number {
@@ -70,6 +120,7 @@ export function construirSemilla(): { categorias: Categoria[]; productos: Produc
           sku: `${m.slug}-${gb}-${slugify(color.nombre)}`.toUpperCase(),
           color: color.nombre,
           capacidadGB: gb,
+          precioUSD: m.usd[gb],
           precioCOP: precioProvisionalCOP(m.usd[gb]),
           stock: TIENDA.stockDemo,
           activa: true,

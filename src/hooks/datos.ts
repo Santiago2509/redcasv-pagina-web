@@ -53,3 +53,9 @@ export function usePedidos(estado?: Parameters<ReturnType<typeof repos>["pedidos
   const pedidos = useVivo(() => repos().pedidos.listar(estado), [estado?.estado]);
   return { pedidos, cargando: !pedidos };
 }
+
+/** Tasa del dólar vigente (la que usa la tienda para pasar los precios USD a pesos). */
+export function useTasa() {
+  const tasa = useVivo(() => repos().dolar.obtener(), []);
+  return { tasa, cargando: !tasa };
+}

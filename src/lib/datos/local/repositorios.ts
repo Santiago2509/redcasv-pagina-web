@@ -2,6 +2,7 @@
  * Adaptador LOCAL de la capa de datos: implementa los contratos sobre IndexedDB.
  */
 import { filtrarProductos, slugify } from "@/lib/dominio/catalogo";
+import { aplicarTasa, TASA_REFERENCIA, tasaValida } from "@/lib/dominio/moneda";
 import {
   devuelveStockAlCancelar,
   generarCodigoPedido,
@@ -11,7 +12,7 @@ import {
   resumirCarrito,
   validarCliente,
 } from "@/lib/dominio/pedidos";
-import type { Pedido, Producto, ProductoConVariantes, Variante } from "@/types/dominio";
+import type { Pedido, Producto, ProductoConVariantes, TasaDolar, Variante } from "@/types/dominio";
 import {
   ErrorDominio,
   type AlmacenImagenes,
@@ -32,9 +33,15 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
   // No escribe nada aquí: estas lecturas también corren dentro de liveQuery (solo lectura).
   const preparar = () => (db.isOpen() ? Promise.resolve() : db.open());
 
+  /** Tasa guardada por SincronizarTasa. Leerla aquí hace que las vistas en vivo se recalculen cuando cambia. */
+  async function tasaGuardada(): Promise<TasaDolar> {
+    return tasaValida((await db.meta.get("tasaUSD"))?.valor) ?? TASA_REFERENCIA;
+  }
+
   async function unirVariantes(productos: Producto[]): Promise<ProductoConVariantes[]> {
     const ids = productos.map((p) => p.id);
-    const vs = await db.variantes.where("productoId").anyOf(ids).toArray();
+    const [crudas, tasa] = await Promise.all([db.variantes.where("productoId").anyOf(ids).toArray(), tasaGuardada()]);
+    const vs = aplicarTasa(crudas, tasa);
     const porProducto = new Map<string, Variante[]>();
     for (const v of vs) porProducto.set(v.productoId, [...(porProducto.get(v.productoId) ?? []), v]);
     return productos.map((p) => ({
@@ -131,12 +138,15 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
       await preparar();
       const v = await db.variantes.get(id);
       if (!v) throw new ErrorDominio("NO_ENCONTRADO", "Variante no encontrada");
-      // Si Redcasv toca el precio, deja de ser provisional
+      // Si Redcasv toca el precio (en dólares o en pesos), deja de ser provisional.
+      // Poner un precio fijo en pesos quita el precio en dólares, y viceversa.
+      const tocaPrecio = cambios.precioCOP != null || cambios.precioUSD != null;
       const actualizada: Variante = {
         ...v,
         ...cambios,
-        precioProvisional: cambios.precioCOP != null ? false : v.precioProvisional,
+        precioProvisional: tocaPrecio ? false : v.precioProvisional,
       };
+      if (cambios.precioCOP != null && cambios.precioUSD == null) delete actualizada.precioUSD;
       await db.variantes.put(actualizada);
       return actualizada;
     },
@@ -149,7 +159,7 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
       const errores = validarCliente(cliente);
       if (Object.keys(errores).length) throw new ErrorDominio("DATOS_INVALIDOS", "Revisa tus datos", errores);
 
-      return db.transaction("rw", db.productos, db.variantes, db.pedidos, async () => {
+      return db.transaction("rw", [db.productos, db.variantes, db.pedidos, db.meta], async () => {
         // 1. Revalidar contra el catálogo actual (precios y stock reales)
         const productos = await unirVariantes(await db.productos.toArray());
         const resumen = resumirCarrito(items, productos);
@@ -182,6 +192,7 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
           anticipoCOP: resumen.anticipoCOP,
           saldoCOP: resumen.saldoCOP,
           metodoPago,
+          tasaUSD: await tasaGuardada(),
           estado: "pendiente",
           historial: [{ estado: "pendiente", fecha }],
           creadoEn: fecha,
@@ -291,5 +302,20 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
     },
   };
 
-  return { catalogo, pedidos, carrito, imagenes, auth };
+  /* ───────────── Dólar ───────────── */
+  const dolar = {
+    obtener: async () => {
+      await preparar();
+      return tasaGuardada();
+    },
+    async guardar(t: TasaDolar) {
+      await preparar();
+      const previa = tasaValida((await db.meta.get("tasaUSD"))?.valor);
+      // Solo escribe si cambió, para no recalcular las vistas en vano
+      if (previa && previa.valorCOP === t.valorCOP && previa.fecha === t.fecha && previa.fuente === t.fuente) return;
+      await db.meta.put({ clave: "tasaUSD", valor: t });
+    },
+  };
+
+  return { catalogo, pedidos, carrito, imagenes, auth, dolar };
 }

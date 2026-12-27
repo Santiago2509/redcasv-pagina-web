@@ -69,7 +69,12 @@ export interface Variante {
   color: string;
   /** null para accesorios sin capacidad. */
   capacidadGB: number | null;
-  /** Precio final en COP, con envío nacional incluido. */
+  /**
+   * Precio en dólares que fija Redcasv (ya con envío y ganancia). Si existe, manda:
+   * precioCOP se calcula con la tasa del día al leer el catálogo.
+   */
+  precioUSD?: number;
+  /** Precio final en COP, con envío nacional incluido (calculado desde precioUSD si existe). */
   precioCOP: number;
   precioAnteriorCOP?: number;
   stock: number;
@@ -80,6 +85,17 @@ export interface Variante {
 
 export interface ProductoConVariantes extends Producto {
   variantes: Variante[];
+}
+
+/* ───────────── Dólar ───────────── */
+
+export interface TasaDolar {
+  /** Pesos por dólar. */
+  valorCOP: number;
+  /** Día de vigencia de la tasa (YYYY-MM-DD). */
+  fecha: string;
+  /** trm = TRM oficial (Superfinanciera); mercado = tasa de respaldo; referencia = valor fijo de la tienda. */
+  fuente: "trm" | "mercado" | "referencia";
 }
 
 /* ───────────── Carrito ───────────── */
@@ -125,6 +141,8 @@ export interface ItemPedido {
   color: string;
   capacidadGB: number | null;
   precioUnitarioCOP: number;
+  /** Precio en dólares al momento de la compra, si el producto se maneja en USD. */
+  precioUnitarioUSD?: number;
   cantidad: number;
   /** inmediata = salió de bodega (se descontó stock); bajo-pedido = se importa. */
   modalidad: Modalidad;
@@ -153,6 +171,8 @@ export interface Pedido {
   metodoPago: MetodoPago;
   estado: EstadoPedido;
   historial: CambioEstado[];
+  /** Tasa del dólar con la que se calcularon los precios del pedido. */
+  tasaUSD?: TasaDolar;
   /** Referencia de la pasarela cuando exista. */
   referenciaPago?: string;
   creadoEn: FechaISO;

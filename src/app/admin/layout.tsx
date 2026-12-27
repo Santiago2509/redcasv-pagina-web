@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SincronizarTasa } from "@/components/layout/SincronizarTasa";
 import { Logo } from "@/components/marca/Logo";
 import { Boton } from "@/components/ui/Boton";
 import { FUENTE_DATOS } from "@/config/tienda";
@@ -94,6 +95,7 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
           Cerrar sesión
         </button>
       </aside>
+      <SincronizarTasa />
       <main className="min-w-0 p-5 md:p-10">{children}</main>
     </div>
   );

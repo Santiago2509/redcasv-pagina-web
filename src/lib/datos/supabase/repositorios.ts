@@ -12,6 +12,7 @@ import {
   type AuthAdmin,
   type CatalogoRepositorio,
   type CarritoRepositorio,
+  type DolarRepositorio,
   type PedidoRepositorio,
   type Repositorios,
 } from "../contratos";
@@ -70,7 +71,7 @@ function traducirError(e: { message?: string } | null): never {
 
 export function crearRepositoriosSupabase(
   sb: SupabaseClient,
-  extras: { carrito: CarritoRepositorio; imagenes: AlmacenImagenes },
+  extras: { carrito: CarritoRepositorio; imagenes: AlmacenImagenes; dolar: DolarRepositorio },
 ): Repositorios {
   const SELECT_PRODUCTO = "*, variantes(*)";
 
@@ -191,5 +192,6 @@ export function crearRepositoriosSupabase(
     },
   };
 
-  return { catalogo, pedidos, carrito: extras.carrito, imagenes: extras.imagenes, auth };
+  // TODO Supabase: guardar precio_usd por variante y aplicar la tasa al leer (hoy usa precio_cop).
+  return { catalogo, pedidos, carrito: extras.carrito, imagenes: extras.imagenes, auth, dolar: extras.dolar };
 }

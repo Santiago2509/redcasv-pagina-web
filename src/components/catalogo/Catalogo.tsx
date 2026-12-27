@@ -149,12 +149,12 @@ export function Catalogo({ base, mensajeVacio = "Todavía no hay productos en es
 
 function GrupoFiltro({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+    <fieldset className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
       <legend className="sr-only">{titulo}</legend>
       <span className="w-24 shrink-0 text-sm text-niebla" aria-hidden="true">
         {titulo}
       </span>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">{children}</div>
+      <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">{children}</div>
     </fieldset>
   );
 }

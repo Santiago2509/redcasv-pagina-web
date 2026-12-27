@@ -7,10 +7,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Boton } from "@/components/ui/Boton";
-import { useCategorias } from "@/hooks/datos";
+import { AvisoTasa } from "@/components/admin/AvisoTasa";
+import { useCategorias, useTasa } from "@/hooks/datos";
 import { ErrorDominio, repos } from "@/lib/datos";
 import { formatoCapacidad, slugify } from "@/lib/dominio/catalogo";
+import { leerUSD, usdACOP } from "@/lib/dominio/moneda";
 import { optimizarImagen } from "@/lib/navegador/imagenes";
+import { formatoCOP } from "@/lib/dominio/catalogo";
 import type { ColorOpcion, ImagenProducto, TipoProducto } from "@/types/dominio";
 
 const CAPACIDADES = [64, 128, 256, 512, 1024, 2048];
@@ -18,6 +21,7 @@ const CAPACIDADES = [64, 128, 256, 512, 1024, 2048];
 export default function NuevoProducto() {
   const router = useRouter();
   const { categorias } = useCategorias();
+  const { tasa } = useTasa();
   const [nombre, setNombre] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [tipo, setTipo] = useState<TipoProducto>("accesorio");
@@ -48,8 +52,9 @@ export default function NuevoProducto() {
     const coloresOk = colores.filter((c) => c.nombre.trim());
     if (!nombre.trim() || !categoriaId) return setError("Escribe el nombre y elige la categoría.");
     if (!coloresOk.length) return setError("Agrega al menos un color.");
-    const faltan = claves.filter((k) => !Number(precios[k]?.replace(/\D/g, "")));
-    if (faltan.length) return setError("Pon el precio de cada capacidad.");
+    const faltan = claves.filter((k) => !(leerUSD(precios[k] ?? "") > 0));
+    if (faltan.length) return setError("Pon el precio en dólares de cada capacidad.");
+    if (!tasa) return setError("Espera un momento: estamos cargando el dólar del día.");
 
     setGuardando(true);
     try {
@@ -58,7 +63,8 @@ export default function NuevoProducto() {
           sku: "",
           color: c.nombre.trim(),
           capacidadGB: k === "unico" ? null : Number(k),
-          precioCOP: Number(precios[k].replace(/\D/g, "")),
+          precioUSD: leerUSD(precios[k]),
+          precioCOP: usdACOP(leerUSD(precios[k]), tasa),
           stock: 0,
           activa: true,
         })),
@@ -137,7 +143,8 @@ export default function NuevoProducto() {
 
       <section className="mt-10">
         <h2 className="text-lg font-normal">Capacidad y precio</h2>
-        <p className="text-sm text-niebla">Déjalo sin capacidad si es un accesorio. El precio ya debe incluir el envío.</p>
+        <p className="text-sm text-niebla">Déjalo sin capacidad si es un accesorio. Pon el precio en dólares: ya debe incluir el envío y tu ganancia. El cliente lo ve en pesos con el dólar del día.</p>
+        <AvisoTasa className="mt-1" />
         <div className="mt-3 flex flex-wrap gap-2">
           {CAPACIDADES.map((gb) => (
             <button key={gb} type="button" aria-pressed={caps.includes(gb)} onClick={() => setCaps((c) => (c.includes(gb) ? c.filter((x) => x !== gb) : [...c, gb].sort((a, b) => a - b)))}
@@ -148,8 +155,11 @@ export default function NuevoProducto() {
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {claves.map((k) => (
-            <label key={k} className="text-sm text-niebla">{k === "unico" ? "Precio COP" : `${formatoCapacidad(Number(k))} · precio COP`}
-              <input inputMode="numeric" value={precios[k] ?? ""} onChange={(e) => setPrecios((p) => ({ ...p, [k]: e.target.value }))} className={input} />
+            <label key={k} className="text-sm text-niebla">{k === "unico" ? "Precio US$" : `${formatoCapacidad(Number(k))} · precio US$`}
+              <input inputMode="decimal" placeholder="US$" value={precios[k] ?? ""} onChange={(e) => setPrecios((p) => ({ ...p, [k]: e.target.value }))} className={input} />
+              {tasa && leerUSD(precios[k] ?? "") > 0 && (
+                <span className="mt-1 block text-xs">El cliente ve {formatoCOP(usdACOP(leerUSD(precios[k]), tasa))}</span>
+              )}
             </label>
           ))}
         </div>

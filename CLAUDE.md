@@ -12,7 +12,9 @@ E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone 15 �
 - El precio que se cobra se recalcula del catálogo al crear el pedido, nunca se toma del navegador.
 - Estados del pedido: pendiente → confirmado → preparando → enviado → entregado (cancelado desde los tres primeros). Etiquetas visibles: Esperando anticipo, Anticipo recibido, En importación, En camino, Entregado.
 - Modelos de EE. UU. son **solo eSIM** (se muestra en la ficha).
-- Precios del catálogo semilla son **provisionales** (USD Apple × TRM 4.000). Redcasv los ajusta en `/admin/productos`.
+- **Precios en dólares:** Redcasv fija el precio de cada variante en USD (`precioUSD`, ya con envío y ganancia) y el cliente lo ve en pesos: `precioCOP = redondearCOP(precioUSD × tasa)`, hacia arriba a miles (<1 M) o decenas de mil. Funciones en `src/lib/dominio/moneda.ts`. La conversión se aplica al leer el catálogo (`unirVariantes` en el adaptador local); el pedido congela el precio en pesos y guarda la tasa (`pedido.tasaUSD`).
+- **Tasa del dólar:** `GET /api/tasa` (servidor) trae la TRM oficial de datos.gov.co y, si falla, open.er-api.com; si ninguna responde, `TIENDA.trmReferencia` (4.000). `SincronizarTasa` la guarda en `meta.tasaUSD` al abrir la tienda o el panel y cada 30 min. Nunca reemplaza una tasa real por la de referencia.
+- Precios del catálogo semilla son **provisionales** (USD de Apple US). Redcasv los ajusta en `/admin/productos`.
 
 Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendientes P-1…P-8), `docs/arquitectura.md`, `docs/flujos.md`, `docs/catalogo.md`.
 
@@ -24,6 +26,10 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
   - Cambio con `NEXT_PUBLIC_DATA_SOURCE=local|supabase`.
 - Reglas de negocio = funciones puras en `src/lib/dominio/` (probadas en `tests/`).
 - Hooks de lectura en `src/hooks/datos.ts` (`useProductos`, `useProducto`, `useCarrito`, `useCategorias`, `usePedidos`).
+
+## Menú superior
+- Mega menú estilo tienda Apple, en español: Tienda, Mac, iPad, iPhone, Watch, AirPods, Hogar, Accesorios (sin Vision, Entretenimiento ni Soporte). Contenido en `src/config/menu.ts`; componente `src/components/layout/Header.tsx` (panel al pasar el mouse en escritorio, lista con submenús en celular).
+- Las categorías de Mac, iPad, Watch, AirPods y Hogar están en `CATEGORIAS_MENU` (`src/data/semilla.ts`). La versión 2 de Dexie (`db.ts`) las agrega y pone `precioUSD` en navegadores que ya tenían la tienda abierta. Categoría vacía = invita a cotizar por WhatsApp.
 
 ## Marca y diseño
 - Tema oscuro, negro puro. Tokens en `src/app/globals.css`: teal `#2E8A8C`, turquesa `#22A99A`, lima `#7CC242`, hueso `#ECF1EC`, niebla `#8D9C99`.
@@ -50,7 +56,7 @@ WhatsApp +57 302 312 3599 · Red.cassv@gmail.com · Carrera 22 # 17-20, Local 30
 
 ## Pendientes (siguiente trabajo)
 1. Pasarela de pago para el anticipo (Wompi / ePayco / Mercado Pago: por definir).
-2. Conectar Supabase y probar el adaptador + Cloudinary para fotos.
+2. Conectar Supabase y probar el adaptador + Cloudinary para fotos. Falta columna `precio_usd` en variantes y aplicar la tasa en el adaptador Supabase (hoy usa `precio_cop`); la tasa también debería guardarse en el servidor.
 3. Confirmar con Redcasv: tiempo de entrega bajo pedido, garantía, retoma de equipos, precios reales.
 4. Cargar productos Insta360 y accesorios desde el panel.
 5. Reemplazar el logo reconstruido por el vector original si lo envían.

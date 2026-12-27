@@ -5,7 +5,7 @@
  */
 import Dexie, { type Table } from "dexie";
 import type { Categoria, ItemCarrito, Pedido, Producto, Variante } from "@/types/dominio";
-import { construirSemilla, VERSION_SEMILLA } from "@/data/semilla";
+import { CATEGORIAS_MENU, construirSemilla, preciosUSDSemilla, VERSION_SEMILLA } from "@/data/semilla";
 
 interface Meta {
   clave: string;
@@ -31,6 +31,26 @@ export class RedcasvDB extends Dexie {
       carrito: "varianteId, agregadoEn",
       meta: "clave",
     });
+
+    // v2: precios en dólares + categorías del menú (Mac, iPad, Watch, AirPods, Hogar).
+    // Corre una sola vez en navegadores que ya tenían la tienda abierta (en bases nuevas
+    // la semilla ya trae todo). No toca precios que Redcasv ya haya fijado a mano.
+    this.version(2)
+      .stores({})
+      .upgrade(async (tx) => {
+        const usd = preciosUSDSemilla();
+        await tx
+          .table("variantes")
+          .toCollection()
+          .modify((v: Variante) => {
+            if (v.precioProvisional && v.precioUSD == null && usd.has(v.id)) v.precioUSD = usd.get(v.id);
+          });
+        const categorias = tx.table("categorias");
+        for (const c of CATEGORIAS_MENU) {
+          const existe = (await categorias.get(c.id)) ?? (await categorias.where("slug").equals(c.slug).first());
+          if (!existe) await categorias.add(c);
+        }
+      });
 
     // Siembra el catálogo SOLO cuando la base se crea por primera vez en este navegador.
     // Corre dentro de la transacción de creación, así nunca choca con lecturas en vivo.

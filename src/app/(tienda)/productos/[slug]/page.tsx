@@ -12,7 +12,7 @@ import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
 import { VisualProducto } from "@/components/catalogo/VisualProducto";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { TIENDA } from "@/config/tienda";
-import { useProducto, useProductos } from "@/hooks/datos";
+import { useProducto, useProductos, useTasa } from "@/hooks/datos";
 import { repos } from "@/lib/datos";
 import {
   capacidadesPorColor,
@@ -29,6 +29,7 @@ function Ficha() {
   const router = useRouter();
   const pathname = usePathname();
   const { producto, cargando } = useProducto(slug);
+  const { tasa } = useTasa();
   const { productos: relacionados } = useProductos(
     producto?.generacion ? { generaciones: [producto.generacion] } : { categoriaId: producto?.categoriaId },
   );
@@ -130,6 +131,11 @@ function Ficha() {
                   Envío incluido a todo Colombia ·{" "}
                   {enBodega ? `En bodega, entrega en ${TIENDA.entregaInmediata}` : `Bajo pedido, entrega en ${TIENDA.entregaBajoPedido}`}
                 </p>
+                {variante.precioUSD != null && tasa && tasa.fuente !== "referencia" && (
+                  <p className="mt-1 text-xs text-niebla">
+                    Precio en pesos con el dólar de hoy ({tasa.fuente === "trm" ? "TRM" : "tasa"} {formatoCOP(tasa.valorCOP)}). Puede variar según el dólar.
+                  </p>
+                )}
               </>
             ) : (
               <p className="text-niebla">Esta combinación no está disponible.</p>
