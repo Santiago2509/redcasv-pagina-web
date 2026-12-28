@@ -1,0 +1,54 @@
+# Publica la tienda en GitHub Pages: https://santiago2509.github.io/redcasv-pagina-web/
+# Corre en cada cambio a main y cada 6 horas (para actualizar la tasa del dólar).
+# Requisito, una sola vez: Settings → Pages → Source: "GitHub Actions".
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Tasa del dólar de hoy
+        run: npx --yes tsx scripts/generar-tasa.ts
+      - name: Compilar sitio estático
+        run: npm run build
+        env:
+          GITHUB_PAGES: "true"
+          NEXT_PUBLIC_TASA_URL: /redcasv-pagina-web/tasa.json
+          # Clave del panel: Settings → Secrets and variables → Actions → ADMIN_PIN
+          NEXT_PUBLIC_ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

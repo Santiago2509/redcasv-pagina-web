@@ -4,7 +4,7 @@
  * Las opciones de cada filtro salen de las facetas del resultado sin filtrar de variante,
  * así nunca se ofrece una opción que deje la página vacía al abrirla.
  */
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
 import { BotonEnlace } from "@/components/ui/Boton";
@@ -24,8 +24,6 @@ const lista = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 
 export function Catalogo({ base, mensajeVacio = "Todavía no hay productos en esta categoría." }: { base: FiltroProductos; mensajeVacio?: string }) {
   const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
 
   const gen = lista(params.get("gen")).map(Number);
   const cap = lista(params.get("cap")).map(Number);
@@ -46,7 +44,7 @@ export function Catalogo({ base, mensajeVacio = "Todavía no hay productos en es
     const p = new URLSearchParams(params.toString());
     if (valores.length) p.set(clave, valores.join(","));
     else p.delete(clave);
-    router.replace(`${pathname}${p.size ? `?${p}` : ""}`, { scroll: false });
+    window.history.replaceState(null, "", p.size ? `?${p}` : window.location.pathname);
   };
   const alternar = <T extends string | number>(clave: string, actual: T[], v: T) =>
     actualizar(clave, actual.includes(v) ? actual.filter((x) => x !== v) : [...actual, v]);
@@ -105,7 +103,7 @@ export function Catalogo({ base, mensajeVacio = "Todavía no hay productos en es
                 <button
                   type="button"
                   className="ml-3 text-hueso underline underline-offset-4 hover:text-lima"
-                  onClick={() => router.replace(pathname, { scroll: false })}
+                  onClick={() => window.history.replaceState(null, "", window.location.pathname)}
                 >
                   Quitar filtros
                 </button>
@@ -135,7 +133,7 @@ export function Catalogo({ base, mensajeVacio = "Todavía no hay productos en es
           <button
             type="button"
             className="mt-4 text-lima underline underline-offset-4"
-            onClick={() => router.replace(pathname, { scroll: false })}
+            onClick={() => window.history.replaceState(null, "", window.location.pathname)}
           >
             Quitar filtros
           </button>

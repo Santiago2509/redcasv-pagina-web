@@ -27,6 +27,14 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 - Reglas de negocio = funciones puras en `src/lib/dominio/` (probadas en `tests/`).
 - Hooks de lectura en `src/hooks/datos.ts` (`useProductos`, `useProducto`, `useCarrito`, `useCategorias`, `usePedidos`).
 
+## Publicación
+- **Netlify** (principal): `redcasv-pagina-web.netlify.app`, con servidor (`/api/tasa`). Se publica solo en cada push a `main`.
+- **GitHub Pages** (respaldo estático): `santiago2509.github.io/redcasv-pagina-web/`, flujo `.github/workflows/pages.yml` (en cada push y cada 6 h). Compila con `GITHUB_PAGES=true` → `output: "export"`, `basePath` `/redcasv-pagina-web`.
+  - Sin servidor: `route.dinamica.ts` se omite y la tasa sale de `public/tasa.json`, que escribe `scripts/generar-tasa.ts` al compilar.
+  - Rutas dinámicas: se generan las del catálogo semilla (`generateStaticParams`); productos creados en el panel y pedidos los muestra `src/app/not-found.tsx` (GitHub sirve 404.html con la URL original).
+  - Archivos de `public/` y `fetch` llevan `conBase()` (`src/lib/rutas.ts`); `next/link` y el router ya agregan el prefijo. Cambios de filtros/color usan `window.history.replaceState`, no `router.replace`.
+  - Probar local: `GITHUB_PAGES=true npm run build` y servir `out/` bajo `/redcasv-pagina-web`.
+
 ## Menú superior
 - Mega menú estilo tienda Apple, en español: Tienda, Mac, iPad, iPhone, Watch, AirPods, Hogar, Accesorios (sin Vision, Entretenimiento ni Soporte). Contenido en `src/config/menu.ts`; componente `src/components/layout/Header.tsx` (panel al pasar el mouse en escritorio, lista con submenús en celular).
 - Las categorías de Mac, iPad, Watch, AirPods y Hogar están en `CATEGORIAS_MENU` (`src/data/semilla.ts`). La versión 2 de Dexie (`db.ts`) las agrega y pone `precioUSD` en navegadores que ya tenían la tienda abierta. Categoría vacía = invita a cotizar por WhatsApp.

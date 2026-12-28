@@ -9,13 +9,15 @@ import { repos } from "@/lib/datos";
 import { tasaValida } from "@/lib/dominio/moneda";
 
 const CADA_MS = 30 * 60 * 1000;
+/** Netlify/Vercel: /api/tasa (servidor). GitHub Pages: tasa.json que genera el flujo de publicación. */
+const URL_TASA = process.env.NEXT_PUBLIC_TASA_URL || "/api/tasa";
 
 export function SincronizarTasa() {
   useEffect(() => {
     let vivo = true;
     const sincronizar = async () => {
       try {
-        const r = await fetch("/api/tasa");
+        const r = await fetch(URL_TASA, { cache: "no-store" });
         const tasa = tasaValida(await r.json());
         if (!vivo || !tasa) return;
         const d = repos().dolar;
