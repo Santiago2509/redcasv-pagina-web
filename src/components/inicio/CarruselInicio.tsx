@@ -1,6 +1,6 @@
 "use client";
 /**
- * Carrusel de la portada: iPhone, Mac e iPad que se van turnando solos (cada 5 s, con fundido).
+ * Carrusel de la portada: iPhone, Mac e iPad que se van turnando solos (cada 4 s, con fundido).
  * Se detiene al pasar el mouse o al enfocar, y no avanza solo si la persona pidió reducir movimiento.
  */
 import Link from "next/link";
@@ -24,7 +24,7 @@ export const DIAPOSITIVAS: { slug: string; color?: string }[] = [
   { slug: "iphone-17" },
 ];
 
-const INTERVALO = 5000;
+const INTERVALO = 4000;
 
 export function CarruselInicio({ onCambio }: { onCambio?: (p: ProductoConVariantes) => void }) {
   const { productos } = useProductos();
