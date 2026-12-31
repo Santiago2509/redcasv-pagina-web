@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { enlaceProducto } from "@/data/vitrinas";
 import { formatoCOP, precioDesde, stockTotal } from "@/lib/dominio/catalogo";
 import type { ProductoConVariantes } from "@/types/dominio";
 import { VisualProducto } from "./VisualProducto";
@@ -8,7 +9,7 @@ export function TarjetaProducto({ producto }: { producto: ProductoConVariantes }
   const enBodega = stockTotal(producto) > 0;
 
   return (
-    <Link href={`/productos/${producto.slug}`} className="group block focus-visible:outline-offset-4">
+    <Link href={enlaceProducto(producto.slug)} className="group block focus-visible:outline-offset-4">
       <VisualProducto
         producto={producto}
         className="aspect-[4/5] rounded-2xl border border-linea transition-colors duration-300 group-hover:border-turquesa/60"

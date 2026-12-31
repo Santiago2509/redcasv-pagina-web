@@ -44,7 +44,7 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 ## Presentaciones estilo Apple
 - `/presentacion/iphone-18-pro-max` y `/presentacion/iphone-duo`: videos de apple.com que se reproducen al llegar a ellos, cifras, galería y especificaciones (del producto en Supabase) con botón Comprar.
 - Contenido en `src/data/vitrinas.ts`; componente `src/components/vitrina/PaginaVitrina.tsx`; videos comprimidos (mp4 sin audio + último cuadro webp) en `public/vitrina/<slug>/`. Duo usa fondo blanco porque sus videos vienen sobre blanco.
-- Enlaces: menú iPhone ("Conoce lo nuevo"), tarjetas en la sección iPhone 18 del inicio y "Ver la presentación" en la ficha.
+- Son la entrada pública de esos modelos: `enlaceProducto(slug)` (en `vitrinas.ts`) hace que las tarjetas del catálogo e inicio lleven a la presentación; desde ahí "Comprar" / "Elegir color y capacidad" van a la ficha `/productos/[slug]`. El carrito sigue enlazando a la ficha. También hay enlaces en el menú iPhone ("Conoce lo nuevo") y en el inicio.
 
 ## Menú superior
 - Mega menú estilo tienda Apple, en español: Tienda, Mac, iPad, iPhone, Watch, AirPods, Hogar, Accesorios (sin Vision, Entretenimiento ni Soporte). Contenido en `src/config/menu.ts`; componente `src/components/layout/Header.tsx` (panel al pasar el mouse en escritorio, lista con submenús en celular).

@@ -189,3 +189,8 @@ export const VITRINAS: Record<string, Vitrina> = {
     ],
   },
 };
+
+/** Enlace público de un producto: su presentación si la tiene; si no, la ficha de compra. */
+export function enlaceProducto(slug: string): string {
+  return VITRINAS[slug] ? `/presentacion/${slug}` : `/productos/${slug}`;
+}

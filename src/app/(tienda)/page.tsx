@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { enlaceProducto } from "@/data/vitrinas";
 import { Franja } from "@/components/layout/Franja";
 import { Ondas } from "@/components/layout/Ondas";
 import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
@@ -53,7 +54,7 @@ export default function Inicio() {
           </div>
 
           {estrella && (
-            <Link href={`/productos/${estrella.slug}`} className="group relative block">
+            <Link href={enlaceProducto(estrella.slug)} className="group relative block">
               <VisualProducto
                 producto={estrella}
                 color="Burdeos"
@@ -149,7 +150,7 @@ export default function Inicio() {
             return (
               <li key={p.id}>
                 <Link
-                  href={`/productos/${p.slug}`}
+                  href={enlaceProducto(p.slug)}
                   className="group flex items-center gap-4 py-4 transition-colors hover:bg-superficie/60 md:gap-6 md:px-2"
                 >
                   <VisualProducto producto={p} tamano="mini" className="size-16 shrink-0 rounded-xl md:size-20" />
