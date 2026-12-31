@@ -3,8 +3,10 @@
  * Trae la tasa del dólar de /api/tasa al abrir la página y cada 30 minutos, y la
  * guarda en la capa de datos. Las vistas en vivo recalculan los precios solas.
  * Nunca reemplaza una tasa real guardada por la tasa de referencia de respaldo.
+ * Con Supabase no hace nada: la base actualiza la tasa sola cada hora (pg_cron).
  */
 import { useEffect } from "react";
+import { FUENTE_DATOS } from "@/config/tienda";
 import { repos } from "@/lib/datos";
 import { tasaValida } from "@/lib/dominio/moneda";
 
@@ -14,6 +16,7 @@ const URL_TASA = process.env.NEXT_PUBLIC_TASA_URL || "/api/tasa";
 
 export function SincronizarTasa() {
   useEffect(() => {
+    if (FUENTE_DATOS === "supabase") return;
     let vivo = true;
     const sincronizar = async () => {
       try {

@@ -8,8 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "sembrar:supabase": "npx tsx scripts/sembrar-supabase.ts"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/sora": "^5.3.1",

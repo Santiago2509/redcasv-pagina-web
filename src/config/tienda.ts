@@ -37,5 +37,15 @@ export const TIENDA = {
 
 export type FuenteDatos = "local" | "supabase";
 
-export const FUENTE_DATOS: FuenteDatos =
-  process.env.NEXT_PUBLIC_DATA_SOURCE === "supabase" ? "supabase" : "local";
+/**
+ * Proyecto Supabase "Redcav". La URL y la clave publicable son públicas por diseño
+ * (van en el navegador; la seguridad la dan las políticas RLS de la base). Se pueden
+ * cambiar con NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY.
+ */
+export const SUPABASE = {
+  url: process.env.NEXT_PUBLIC_SUPABASE_URL || "https://fomjbmhvwzqqhldwtypv.supabase.co",
+  clavePublica: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_yL3lXNIocE1hmDxonso_MQ_iyrKivwl",
+};
+
+/** Supabase por defecto; NEXT_PUBLIC_DATA_SOURCE=local usa solo el navegador (IndexedDB). */
+export const FUENTE_DATOS: FuenteDatos = process.env.NEXT_PUBLIC_DATA_SOURCE === "local" ? "local" : "supabase";

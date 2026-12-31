@@ -80,8 +80,8 @@ function DetallePedido({ codigo: codigoProp }: { codigo?: string }) {
       <section className="mt-10 text-sm text-niebla">
         <h2 className="text-lg font-normal text-hueso">Entrega</h2>
         <p className="mt-3">{pedido.cliente.nombre}</p>
-        <p>{pedido.cliente.direccion}, {pedido.cliente.ciudad}, {pedido.cliente.departamento}</p>
-        <p>{pedido.cliente.telefono}</p>
+        <p>{[pedido.cliente.direccion, pedido.cliente.ciudad, pedido.cliente.departamento].filter(Boolean).join(", ")}</p>
+        {pedido.cliente.telefono && <p>{pedido.cliente.telefono}</p>}
       </section>
     </div>
   );

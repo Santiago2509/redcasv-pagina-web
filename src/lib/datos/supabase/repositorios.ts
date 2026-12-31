@@ -1,11 +1,16 @@
 /**
- * Adaptador SUPABASE de la capa de datos. Mismos contratos que el local.
- * Se activa con NEXT_PUBLIC_DATA_SOURCE=supabase y requiere haber corrido
- * supabase/migrations/0001_esquema_inicial.sql y el script de semilla.
+ * Adaptador SUPABASE de la capa de datos (el que usa la tienda publicada).
+ * Mismos contratos que el local. Esquema en supabase/migrations/ (0001 y 0002).
+ *  - Precios: cada variante guarda precio_usd; los pesos se calculan con la tasa
+ *    de la base (tasa_vigente(), que pg_cron actualiza cada hora), igual que crear_pedido().
+ *  - Reactividad: las lecturas pasan por senal.leer() (Dexie) y las escrituras llaman
+ *    senal.avisar(), para que useLiveQuery vuelva a consultar.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { filtrarProductos, slugify } from "@/lib/dominio/catalogo";
-import type { Categoria, Pedido, Producto, ProductoConVariantes, Variante } from "@/types/dominio";
+import { validarCliente } from "@/lib/dominio/pedidos";
+import { aplicarTasa, TASA_REFERENCIA, tasaValida, usdACOP } from "@/lib/dominio/moneda";
+import type { Categoria, Pedido, Producto, ProductoConVariantes, TasaDolar, Variante } from "@/types/dominio";
 import {
   ErrorDominio,
   type AlmacenImagenes,
@@ -29,12 +34,13 @@ const deCategoria = (c: Categoria) => ({
 });
 const aVariante = (r: any): Variante => ({
   id: r.id, productoId: r.producto_id, sku: r.sku, color: r.color, capacidadGB: r.capacidad_gb,
-  precioCOP: Number(r.precio_cop), precioAnteriorCOP: r.precio_anterior_cop ? Number(r.precio_anterior_cop) : undefined,
+  precioCOP: Number(r.precio_cop), precioUSD: r.precio_usd != null ? Number(r.precio_usd) : undefined,
+  precioAnteriorCOP: r.precio_anterior_cop ? Number(r.precio_anterior_cop) : undefined,
   stock: r.stock, activa: r.activa, precioProvisional: r.precio_provisional,
 });
 const deVariante = (v: Variante) => ({
   id: v.id, producto_id: v.productoId, sku: v.sku, color: v.color, capacidad_gb: v.capacidadGB,
-  precio_cop: v.precioCOP, precio_anterior_cop: v.precioAnteriorCOP ?? null, stock: v.stock,
+  precio_cop: v.precioCOP, precio_usd: v.precioUSD ?? null, precio_anterior_cop: v.precioAnteriorCOP ?? null, stock: v.stock,
   activa: v.activa, precio_provisional: v.precioProvisional ?? false,
 });
 const aProducto = (r: any): ProductoConVariantes => ({
@@ -56,7 +62,7 @@ const aPedido = (r: any): Pedido => ({
   subtotalCOP: Number(r.subtotal_cop), envioCOP: Number(r.envio_cop), totalCOP: Number(r.total_cop),
   anticipoCOP: Number(r.anticipo_cop), saldoCOP: Number(r.saldo_cop),
   metodoPago: r.metodo_pago, estado: r.estado, historial: r.historial,
-  referenciaPago: r.referencia_pago ?? undefined, creadoEn: r.creado_en, actualizadoEn: r.actualizado_en,
+  referenciaPago: r.referencia_pago ?? undefined, tasaUSD: r.tasa_usd ?? undefined, creadoEn: r.creado_en, actualizadoEn: r.actualizado_en,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -71,12 +77,32 @@ function traducirError(e: { message?: string } | null): never {
 
 export function crearRepositoriosSupabase(
   sb: SupabaseClient,
-  extras: { carrito: CarritoRepositorio; imagenes: AlmacenImagenes; dolar: DolarRepositorio },
+  extras: {
+    carrito: CarritoRepositorio;
+    imagenes: AlmacenImagenes;
+    senal: { leer(): Promise<unknown>; avisar(): Promise<void> };
+    copiaPedidos: { guardar(p: Pedido): Promise<void>; leer(codigo: string): Promise<Pedido | null> };
+  },
 ): Repositorios {
   const SELECT_PRODUCTO = "*, variantes(*)";
+  const { senal } = extras;
+
+  const dolar: DolarRepositorio = {
+    async obtener() {
+      await senal.leer();
+      const { data } = await sb.rpc("tasa_vigente");
+      return tasaValida(data) ?? TASA_REFERENCIA;
+    },
+    // La base actualiza la tasa sola (pg_cron); el navegador no la escribe.
+    async guardar() {},
+  };
+  const conTasa = (p: ProductoConVariantes, tasa: TasaDolar): ProductoConVariantes => ({
+    ...p, variantes: aplicarTasa(p.variantes, tasa),
+  });
 
   const catalogo: CatalogoRepositorio = {
     async listarCategorias() {
+      await senal.leer();
       const { data, error } = await sb.from("categorias").select("*").order("orden");
       if (error) traducirError(error);
       return (data ?? []).map(aCategoria);
@@ -85,27 +111,32 @@ export function crearRepositoriosSupabase(
       const cat: Categoria = { ...c, id: c.id ?? `cat-${crypto.randomUUID()}`, slug: c.slug || slugify(c.nombre) };
       const { error } = await sb.from("categorias").upsert(deCategoria(cat));
       if (error) throw new ErrorDominio(error.code === "23505" ? "SLUG_DUPLICADO" : "DATOS_INVALIDOS", error.message);
+      await senal.avisar();
       return cat;
     },
     async eliminarCategoria(id) {
       const { error } = await sb.from("categorias").delete().eq("id", id);
       if (error) throw new ErrorDominio(error.code === "23503" ? "CATEGORIA_EN_USO" : "DATOS_INVALIDOS", error.message);
+      await senal.avisar();
     },
     async listarProductos(filtro = {}) {
       let q = sb.from("productos").select(SELECT_PRODUCTO);
       if (!filtro.incluirInactivos) q = q.eq("activo", true);
       if (filtro.soloDestacados) q = q.eq("destacado", true);
-      const [{ data, error }, categorias] = await Promise.all([q, catalogo.listarCategorias()]);
+      const [{ data, error }, categorias, tasa] = await Promise.all([q, catalogo.listarCategorias(), dolar.obtener()]);
       if (error) traducirError(error);
       // El resto de filtros/orden se aplica con la misma lógica de dominio que el modo local.
-      return filtrarProductos((data ?? []).map(aProducto), filtro, categorias);
+      return filtrarProductos((data ?? []).map((r) => conTasa(aProducto(r), tasa)), filtro, categorias);
     },
     async obtenerProducto(slugOId) {
-      const { data, error } = await sb
-        .from("productos").select(SELECT_PRODUCTO)
-        .or(`slug.eq.${slugOId},id.eq.${slugOId}`).maybeSingle();
+      const limpio = slugOId.replace(/[^\w-]/g, "");
+      if (!limpio) return null;
+      const [{ data, error }, tasa] = await Promise.all([
+        sb.from("productos").select(SELECT_PRODUCTO).or(`slug.eq.${limpio},id.eq.${limpio}`).maybeSingle(),
+        dolar.obtener(),
+      ]);
       if (error) traducirError(error);
-      return data ? aProducto(data) : null;
+      return data ? conTasa(aProducto(data), tasa) : null;
     },
     async guardarProducto(entrada, variantesEntrada) {
       const id = entrada.id ?? `prd-${crypto.randomUUID()}`;
@@ -122,41 +153,69 @@ export function crearRepositoriosSupabase(
       await sb.from("variantes").delete().eq("producto_id", id).not("id", "in", `(${ids.map((i) => `"${i}"`).join(",")})`);
       const { error: e2 } = await sb.from("variantes").upsert(variantes.map(deVariante));
       if (e2) traducirError(e2);
+      await senal.avisar();
       return (await catalogo.obtenerProducto(id))!;
     },
     async eliminarProducto(id) {
       const { error } = await sb.from("productos").delete().eq("id", id);
       if (error) traducirError(error);
+      await senal.avisar();
     },
     async actualizarVariante(id, cambios) {
       const fila: Record<string, unknown> = {};
-      if (cambios.precioCOP != null) { fila.precio_cop = cambios.precioCOP; fila.precio_provisional = false; }
+      if (cambios.precioUSD != null) {
+        // Se guardan también los pesos de hoy como respaldo; la tienda los recalcula con la tasa.
+        fila.precio_usd = cambios.precioUSD;
+        fila.precio_cop = usdACOP(cambios.precioUSD, await dolar.obtener());
+        fila.precio_provisional = false;
+      } else if (cambios.precioCOP != null) {
+        // Precio fijo en pesos: deja de seguir al dólar.
+        fila.precio_cop = cambios.precioCOP;
+        fila.precio_usd = null;
+        fila.precio_provisional = false;
+      }
       if (cambios.precioAnteriorCOP !== undefined) fila.precio_anterior_cop = cambios.precioAnteriorCOP;
       if (cambios.stock != null) fila.stock = cambios.stock;
       if (cambios.activa != null) fila.activa = cambios.activa;
       const { data, error } = await sb.from("variantes").update(fila).eq("id", id).select().single();
       if (error) traducirError(error);
-      return aVariante(data);
+      await senal.avisar();
+      return aplicarTasa([aVariante(data)], await dolar.obtener())[0];
     },
   };
 
   const pedidos: PedidoRepositorio = {
     async crear({ cliente, items, metodoPago }) {
+      const errores = validarCliente(cliente);
+      if (Object.keys(errores).length) throw new ErrorDominio("DATOS_INVALIDOS", "Revisa tus datos", errores);
       const { data, error } = await sb.rpc("crear_pedido", {
         p_cliente: cliente,
         p_items: items.map((i) => ({ varianteId: i.varianteId, cantidad: i.cantidad })),
         p_metodo: metodoPago,
       });
       if (error) traducirError(error);
-      return aPedido(data);
+      const pedido = aPedido(data);
+      await extras.copiaPedidos.guardar(pedido);
+      await senal.avisar();
+      return pedido;
     },
     async obtener(idOCodigo) {
-      const { data, error } = await sb.from("pedidos").select("*")
-        .or(`id.eq.${idOCodigo},codigo.eq.${idOCodigo.toUpperCase()}`).maybeSingle();
-      if (error) traducirError(error);
-      return data ? aPedido(data) : null;
+      await senal.leer();
+      const limpio = idOCodigo.replace(/[^\w-]/g, "");
+      if (!limpio) return null;
+      // 1. Admin: la fila completa (las políticas RLS no se la muestran a nadie más).
+      const { data } = await sb.from("pedidos").select("*")
+        .or(`id.eq.${limpio},codigo.eq.${limpio.toUpperCase()}`).maybeSingle();
+      if (data) return aPedido(data);
+      // 2. Quien compró, en su dispositivo: la copia completa.
+      const copia = await extras.copiaPedidos.leer(limpio.toUpperCase());
+      if (copia) return copia;
+      // 3. Cualquiera con el código: estado y productos, sin datos personales.
+      const { data: publico } = await sb.rpc("seguir_pedido", { p_codigo: limpio });
+      return publico ? aPedido(publico) : null;
     },
     async listar(filtro = {}) {
+      await senal.leer();
       let q = sb.from("pedidos").select("*").order("creado_en", { ascending: false });
       if (filtro.estado) q = q.eq("estado", filtro.estado);
       const { data, error } = await q;
@@ -166,6 +225,7 @@ export function crearRepositoriosSupabase(
     async cambiarEstado(id, estado, nota) {
       const { data, error } = await sb.rpc("cambiar_estado_pedido", { p_id: id, p_estado: estado, p_nota: nota ?? null });
       if (error) traducirError(error);
+      await senal.avisar();
       return aPedido(data);
     },
   };
@@ -192,6 +252,5 @@ export function crearRepositoriosSupabase(
     },
   };
 
-  // TODO Supabase: guardar precio_usd por variante y aplicar la tasa al leer (hoy usa precio_cop).
-  return { catalogo, pedidos, carrito: extras.carrito, imagenes: extras.imagenes, auth, dolar: extras.dolar };
+  return { catalogo, pedidos, carrito: extras.carrito, imagenes: extras.imagenes, auth, dolar };
 }

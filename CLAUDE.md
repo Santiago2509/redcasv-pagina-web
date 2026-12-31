@@ -21,9 +21,14 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 ## Arquitectura
 - Next.js 16 (App Router) + TypeScript + Tailwind v4. `cacheComponents` está apagado a propósito (los datos viven en el navegador).
 - **Patrón Repository:** la UI solo usa `repos()` de `src/lib/datos`. Adaptadores:
-  - `local/` → Dexie / IndexedDB (actual). La semilla corre en el evento `populate` de Dexie; no escribir dentro de `useLiveQuery`.
-  - `supabase/` → listo, sin probar contra un proyecto real. Esquema en `supabase/migrations/0001_esquema_inicial.sql` (RLS + funciones `crear_pedido`, `cambiar_estado_pedido`).
-  - Cambio con `NEXT_PUBLIC_DATA_SOURCE=local|supabase`.
+  - `supabase/` → **el que usa la tienda** (por defecto). Proyecto "Redcav" (`fomjbmhvwzqqhldwtypv`); URL y clave publicable en `SUPABASE` de `src/config/tienda.ts` (públicas; la seguridad es RLS). Esquema en `supabase/migrations/` (ver `supabase/README.md`).
+    - Precios: `precio_usd` por variante × `tasa_vigente()` (tabla `ajustes`, la actualiza `actualizar_tasa()` cada hora con pg_cron). `crear_pedido()` recalcula los pesos en el servidor con la misma regla (`redondear_cop`).
+    - Reactividad: lecturas llaman `senal.leer()` (marca `cambiosRemotos` en Dexie) y escrituras `senal.avisar()`, así `useLiveQuery` vuelve a consultar.
+    - Pedidos: RLS solo deja leerlos al admin. Quien compra guarda una copia en su IndexedDB; los demás usan `seguir_pedido(codigo)` (sin dirección, teléfono ni documento).
+    - Fotos: bucket público `productos` de Supabase Storage (`supabase/almacen.ts`); solo el admin sube/borra.
+    - Admin: Supabase Auth (correo + clave) y `perfiles.rol = 'admin'`.
+    - El carrito sigue local en el dispositivo.
+  - `local/` → Dexie / IndexedDB, solo en el navegador (`NEXT_PUBLIC_DATA_SOURCE=local`; lo usan los tests). La semilla corre en el evento `populate` de Dexie; no escribir dentro de `useLiveQuery`.
 - Reglas de negocio = funciones puras en `src/lib/dominio/` (probadas en `tests/`).
 - Hooks de lectura en `src/hooks/datos.ts` (`useProductos`, `useProducto`, `useCarrito`, `useCategorias`, `usePedidos`).
 
@@ -55,7 +60,7 @@ npm run typecheck
 npm run lint
 npm run build
 npx tsx scripts/generar-doc-catalogo.ts   # regenera docs/catalogo.md
-npm run sembrar:supabase                  # cuando exista el proyecto Supabase
+npx tsx scripts/semilla-sql.ts --json     # regenera supabase/semilla.json (ver supabase/README.md)
 ```
 Antes de cada commit: `npm test && npm run typecheck && npm run lint`.
 
@@ -64,7 +69,7 @@ WhatsApp +57 302 312 3599 · Red.cassv@gmail.com · Carrera 22 # 17-20, Local 30
 
 ## Pendientes (siguiente trabajo)
 1. Pasarela de pago para el anticipo (Wompi / ePayco / Mercado Pago: por definir).
-2. Conectar Supabase y probar el adaptador + Cloudinary para fotos. Falta columna `precio_usd` en variantes y aplicar la tasa en el adaptador Supabase (hoy usa `precio_cop`); la tasa también debería guardarse en el servidor.
+2. Cargar el catálogo real de iPhone desde Apple USA (precios, detalles, fotos) cuando Santiago lo pida.
 3. Confirmar con Redcasv: tiempo de entrega bajo pedido, garantía, retoma de equipos, precios reales.
 4. Cargar productos Insta360 y accesorios desde el panel.
 5. Reemplazar el logo reconstruido por el vector original si lo envían.
