@@ -7,10 +7,12 @@ import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
 import { VisualProducto } from "@/components/catalogo/VisualProducto";
 import { BotonEnlace } from "@/components/ui/Boton";
 import { PantallaCarga } from "@/components/marca/PantallaCarga";
+import { CarruselInicio } from "@/components/inicio/CarruselInicio";
+import { useCallback, useState } from "react";
+import type { ProductoConVariantes } from "@/types/dominio";
 import { TIENDA } from "@/config/tienda";
-import { useCategorias, useProducto, useProductos } from "@/hooks/datos";
+import { useCategorias, useProductos } from "@/hooks/datos";
 import { formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
-import { dividirPago } from "@/lib/dominio/pedidos";
 import { conBase } from "@/lib/rutas";
 import { useTema } from "@/hooks/tema";
 
@@ -21,8 +23,12 @@ const PASOS = [
   { titulo: "Recibes y completas el pago", texto: "Entregamos tu equipo en tu ciudad sin costo de envío. Pagas el 50% restante al momento de recibirlo." },
 ];
 
+const TEXTO_TIPO: Record<string, string> = { iphone: "Ver iPhone", mac: "Ver Mac", ipad: "Ver iPad" };
+
 export default function Inicio() {
-  const { producto: estrella } = useProducto("iphone-18-pro");
+  // El botón principal sigue al carrusel: Ver iPhone / Ver Mac / Ver iPad.
+  const [tipoVisto, setTipoVisto] = useState("iphone");
+  const cambioCarrusel = useCallback((p: ProductoConVariantes) => setTipoVisto(TEXTO_TIPO[p.tipo] ? p.tipo : "iphone"), []);
   const { tema } = useTema();
   const { productos: g18 } = useProductos({ categoriaId: "cat-iphone-18" });
   const { productos: macs } = useProductos({ categoriaId: "cat-mac" });
@@ -33,7 +39,6 @@ export default function Inicio() {
   const { arbol } = useCategorias();
   const accesorios = arbol?.find((c) => c.slug === "accesorios");
 
-  const desde = estrella ? precioDesde(estrella) : null;
 
   return (
     <>
@@ -44,42 +49,20 @@ export default function Inicio() {
         <div className="contenedor relative grid items-center gap-10 pt-12 pb-16 md:grid-cols-[1.05fr_1fr] md:pt-20 md:pb-24">
           <div className="max-w-xl">
             <h1 className="text-[2.6rem] leading-[1.02] font-extralight tracking-[-0.035em] md:text-5xl lg:text-[5.5rem]">
-              Tu próximo iPhone, nosotros lo traemos para ti.
+              Tu próximo producto, nosotros lo traemos para ti.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-niebla">
-              Estrena iPhone con nuestro servicio de importación. Realiza el 50% del pago al confirmar tu pedido y el 50% restante al momento de recibirlo. El envío a tu ciudad no tiene costo.
+              Estrena iPhone, Mac o iPad con nuestro servicio de importación. Realiza el 50% del pago al confirmar tu pedido y el 50% restante al momento de recibirlo. El envío a tu ciudad no tiene costo.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <BotonEnlace href="/categorias/iphone-18">Ver iPhone 18</BotonEnlace>
+              <BotonEnlace href={`/categorias/${tipoVisto}`}>{TEXTO_TIPO[tipoVisto]}</BotonEnlace>
               <BotonEnlace href="#como-comprar" variante="secundario">
                 Cómo comprar
               </BotonEnlace>
             </div>
           </div>
 
-          {estrella && (
-            <Link href={enlaceProducto(estrella.slug)} className="group relative block">
-              <VisualProducto
-                producto={estrella}
-                color="Burdeos"
-                tamano="ficha"
-                sinSufijo
-                className="aspect-square rounded-[2rem] border border-linea bg-superficie/60 backdrop-blur-sm"
-              />
-              {desde != null && (
-                <div className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4 rounded-2xl bg-negro/70 px-5 py-4 backdrop-blur-md md:right-6 md:bottom-6 md:left-6">
-                  <div>
-                    <p className="text-base">{estrella.nombre}</p>
-                    <p className="text-sm text-niebla">Desde {formatoCOP(desde)}</p>
-                  </div>
-                  <p className="text-right text-sm text-niebla">
-                    Hoy pagas
-                    <span className="block text-lg text-lima">{formatoCOP(dividirPago(desde).anticipoCOP)}</span>
-                  </p>
-                </div>
-              )}
-            </Link>
-          )}
+          <CarruselInicio onCambio={cambioCarrusel} />
         </div>
       </section>
 
