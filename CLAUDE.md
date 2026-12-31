@@ -51,7 +51,7 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 - Las categorías de Mac, iPad, Watch, AirPods y Hogar están en `CATEGORIAS_MENU` (`src/data/semilla.ts`). La versión 2 de Dexie (`db.ts`) las agrega y pone `precioUSD` en navegadores que ya tenían la tienda abierta. Categoría vacía = invita a cotizar por WhatsApp.
 
 ## Marca y diseño
-- **Dos temas**, oscuro (por defecto, marca) y claro, con el botón sol/luna del encabezado (`useTema` en `src/hooks/tema.ts`; se guarda en localStorage y un script en `<head>` de `layout.tsx` pone `<html data-tema>` antes de pintar).
+- **Dos temas**, oscuro y claro. Siempre arranca en **oscuro** (decisión de Santiago: no seguir el tema del dispositivo); el claro solo si la persona lo elige, con el botón sol/luna del encabezado (`useTema` en `src/hooks/tema.ts`; se guarda en localStorage y un script en `<head>` de `layout.tsx` pone `<html data-tema>` antes de pintar).
   - Tokens en `src/app/globals.css`: teal `#2E8A8C`, turquesa `#22A99A`, lima `#7CC242`, hueso `#ECF1EC`, niebla `#8D9C99`. El tema claro **reasigna los mismos tokens** en `:root[data-tema="claro"]` (`negro` = fondo blanco, `hueso` = texto oscuro, lima/turquesa más oscuros). Usar siempre tokens (`bg-negro`, `text-hueso`, `border-linea`…), no `bg-black`/`text-white`.
   - `text-tinta` = texto negro fijo sobre la franja o el lima (botones).
 - Franja degradada teal→lima con corte diagonal (`bg-franja corte-franja`, componente `Franja`) y ondas de líneas (`Ondas`): vienen de los catálogos de Redcasv.
