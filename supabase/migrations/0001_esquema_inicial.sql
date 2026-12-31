@@ -120,74 +120,7 @@ create policy "pedidos admin" on public.pedidos for all using (es_admin()) with 
 
 -- ───────── Lógica transaccional ─────────
 
--- Crea un pedido revalidando precios y stock en el servidor (el cliente no decide precios).
-create or replace function public.crear_pedido(p_cliente jsonb, p_items jsonb, p_metodo text)
-returns public.pedidos
-language plpgsql security definer set search_path = public as $$
-declare
-  it jsonb;
-  v record;
-  v_items jsonb := '[]'::jsonb;
-  v_subtotal bigint := 0;
-  v_codigo text;
-  v_pedido pedidos;
-  v_modalidad text;
-  v_anticipo bigint;
-  alfabeto constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-begin
-  if jsonb_array_length(p_items) = 0 then
-    raise exception 'DATOS_INVALIDOS: carrito vacío';
-  end if;
-
-  for it in select * from jsonb_array_elements(p_items) loop
-    select va.*, pr.nombre as producto_nombre, pr.activo as producto_activo
-      into v
-      from variantes va join productos pr on pr.id = va.producto_id
-     where va.id = it->>'varianteId'
-     for update of va;                               -- bloquea la fila: evita sobreventa
-
-    if not found or not v.activa or not v.producto_activo then
-      raise exception 'VARIANTE_NO_DISPONIBLE: %', it->>'varianteId';
-    end if;
-    -- Venta bajo pedido: si hay bodega se entrega ya y se descuenta; si no, se importa.
-    if v.stock >= (it->>'cantidad')::int then
-      v_modalidad := 'inmediata';
-      update variantes set stock = stock - (it->>'cantidad')::int where id = v.id;
-    else
-      v_modalidad := 'bajo-pedido';
-    end if;
-
-    v_subtotal := v_subtotal + v.precio_cop * (it->>'cantidad')::int;
-    v_items := v_items || jsonb_build_object(
-      'varianteId', v.id, 'productoId', v.producto_id, 'nombreProducto', v.producto_nombre,
-      'color', v.color, 'capacidadGB', v.capacidad_gb,
-      'precioUnitarioCOP', v.precio_cop, 'cantidad', (it->>'cantidad')::int, 'modalidad', v_modalidad);
-  end loop;
-
-  loop
-    v_codigo := 'RC-' || to_char(now() at time zone 'America/Bogota', 'YYMM') || '-' ||
-      (select string_agg(substr(alfabeto, 1 + floor(random() * 32)::int, 1), '') from generate_series(1, 4));
-    exit when not exists (select 1 from pedidos where codigo = v_codigo);
-  end loop;
-
-  v_anticipo := ceil(v_subtotal * 0.5 / 100.0) * 100;
-  insert into pedidos (codigo, cliente, items, subtotal_cop, envio_cop, total_cop, anticipo_cop, saldo_cop, metodo_pago, historial)
-  values (v_codigo, p_cliente, v_items, v_subtotal, 0, v_subtotal, v_anticipo, v_subtotal - v_anticipo, p_metodo,
-          jsonb_build_array(jsonb_build_object('estado', 'pendiente', 'fecha', now())))
-  returning * into v_pedido;
-
-  return v_pedido;
-end $$;
-
-grant execute on function public.crear_pedido(jsonb, jsonb, text) to anon, authenticated;
-
--- Consulta pública de un pedido: exige código + documento del comprador.
-create or replace function public.consultar_pedido(p_codigo text, p_documento text)
-returns public.pedidos
-language sql stable security definer set search_path = public as $$
-  select * from pedidos where codigo = upper(p_codigo) and cliente->>'documento' = p_documento limit 1;
-$$;
-grant execute on function public.consultar_pedido(text, text) to anon, authenticated;
+-- crear_pedido() y el seguimiento público están en 0002_dolares_tasa_fotos.sql.
 
 -- Cambio de estado con máquina de estados y devolución de stock al cancelar.
 create or replace function public.cambiar_estado_pedido(p_id text, p_estado text, p_nota text default null)
@@ -226,4 +159,5 @@ begin
   returning * into p;
   return p;
 end $$;
+revoke execute on function public.cambiar_estado_pedido(text, text, text) from public, anon;
 grant execute on function public.cambiar_estado_pedido(text, text, text) to authenticated;
