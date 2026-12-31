@@ -17,9 +17,12 @@ let cache: Repositorios | null = null;
 export function repos(): Repositorios {
   if (cache) return cache;
   const db = dbNavegador();
-  const local = crearRepositoriosLocales(db);
-
   if (FUENTE_DATOS === "supabase") {
+    // El carrito vive en IndexedDB, pero las variantes se validan contra el catálogo de Supabase
+    // (en IndexedDB solo está el catálogo semilla viejo, con otros ids).
+    const local = crearRepositoriosLocales(db, async (varianteId, productoId) =>
+      (await repos().catalogo.obtenerProducto(productoId))?.variantes.find((v) => v.id === varianteId),
+    );
     const sb = createBrowserClient(SUPABASE.url, SUPABASE.clavePublica);
     cache = crearRepositoriosSupabase(sb, {
       // El carrito sigue en el dispositivo; las fotos van a Supabase Storage.
@@ -42,7 +45,7 @@ export function repos(): Repositorios {
       },
     });
   } else {
-    cache = local;
+    cache = crearRepositoriosLocales(db);
   }
   return cache;
 }

@@ -28,7 +28,10 @@ const ahora = () => new Date().toISOString();
 const nuevoId = (prefijo: string) =>
   `${prefijo}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 
-export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
+/** Busca la variante que se agrega al carrito. Con Supabase, el catálogo no está en IndexedDB. */
+export type BuscarVariante = (varianteId: string, productoId: string) => Promise<Pick<Variante, "activa" | "stock"> | undefined>;
+
+export function crearRepositoriosLocales(db: RedcasvDB, buscarVariante?: BuscarVariante): Repositorios {
   // Abrir la base dispara la siembra la primera vez (evento "populate" en db.ts).
   // No escribe nada aquí: estas lecturas también corren dentro de liveQuery (solo lectura).
   const preparar = () => (db.isOpen() ? Promise.resolve() : db.open());
@@ -250,7 +253,7 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
 
     async agregar({ varianteId, productoId, cantidad }) {
       await preparar();
-      const v = await db.variantes.get(varianteId);
+      const v = buscarVariante ? await buscarVariante(varianteId, productoId) : await db.variantes.get(varianteId);
       if (!v || !v.activa) throw new ErrorDominio("VARIANTE_NO_DISPONIBLE", "Esta opción no está disponible");
       const previo = await db.carrito.get(varianteId);
       const total = limitarCantidad((previo?.cantidad ?? 0) + cantidad, v.stock);
@@ -261,7 +264,7 @@ export function crearRepositoriosLocales(db: RedcasvDB): Repositorios {
     async cambiarCantidad(varianteId, cantidad) {
       const previo = await db.carrito.get(varianteId);
       if (!previo) return;
-      const v = await db.variantes.get(varianteId);
+      const v = buscarVariante ? await buscarVariante(varianteId, previo.productoId) : await db.variantes.get(varianteId);
       const c = limitarCantidad(cantidad, v?.stock ?? 0);
       if (c <= 0) await db.carrito.delete(varianteId);
       else await db.carrito.update(varianteId, { cantidad: c });

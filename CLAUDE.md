@@ -32,7 +32,7 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
     - Pedidos: RLS solo deja leerlos al admin. Quien compra guarda una copia en su IndexedDB; los demás usan `seguir_pedido(codigo)` (sin dirección, teléfono ni documento).
     - Fotos: bucket público `productos` de Supabase Storage (`supabase/almacen.ts`); solo el admin sube/borra.
     - Admin: **solo una clave** (decisión de Santiago: sin correo ni registro). El panel entra por dentro con la cuenta fija `CUENTA_PANEL` (`panel@redcasv.test`) de Supabase Auth, cuya contraseña es la clave; `perfiles.rol = 'admin'`. La clave se define o cambia en el SQL Editor con `select public.definir_clave_panel('...')` (migración 0003; nadie la puede llamar desde el navegador).
-    - El carrito sigue local en el dispositivo.
+    - El carrito sigue local en el dispositivo, pero al agregar o cambiar cantidades valida la variante contra el catálogo de Supabase (`buscarVariante` en `src/lib/datos/index.ts`); en IndexedDB solo está la semilla vieja.
   - `local/` → Dexie / IndexedDB, solo en el navegador (`NEXT_PUBLIC_DATA_SOURCE=local`; lo usan los tests). La semilla corre en el evento `populate` de Dexie; no escribir dentro de `useLiveQuery`.
 - Reglas de negocio = funciones puras en `src/lib/dominio/` (probadas en `tests/`).
 - Hooks de lectura en `src/hooks/datos.ts` (`useProductos`, `useProducto`, `useCarrito`, `useCategorias`, `usePedidos`).
