@@ -12,6 +12,7 @@ import { useCategorias, useProducto, useProductos } from "@/hooks/datos";
 import { formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
 import { dividirPago } from "@/lib/dominio/pedidos";
 import { conBase } from "@/lib/rutas";
+import { useTema } from "@/hooks/tema";
 
 const PASOS = [
   { titulo: "Pides y abonas el 50%", texto: "Eliges modelo, color y capacidad. Confirmas el pedido con la mitad del valor." },
@@ -22,6 +23,7 @@ const PASOS = [
 
 export default function Inicio() {
   const { producto: estrella } = useProducto("iphone-18-pro");
+  const { tema } = useTema();
   const { productos: g18 } = useProductos({ categoriaId: "cat-iphone-18" });
   const { productos: g17 } = useProductos({ categoriaId: "cat-iphone-17" });
   const { productos: anteriores } = useProductos({ generaciones: [16, 15], orden: "nuevos" });
@@ -89,7 +91,7 @@ export default function Inicio() {
             <div className="bg-franja absolute top-[1.1rem] right-0 left-0 hidden h-px md:block" aria-hidden="true" />
             {PASOS.map((p, i) => (
               <li key={p.titulo} className="relative flex gap-4 md:block">
-                <span className="bg-franja relative grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-negro">
+                <span className="bg-franja relative grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-tinta">
                   {i + 1}
                 </span>
                 <div className="md:mt-5">
@@ -109,22 +111,22 @@ export default function Inicio() {
       <section className="contenedor mt-20">
         <Franja titulo="iPhone 18" detalle="Lo más nuevo de Apple" enlace={{ href: "/categorias/iphone-18", texto: "Ver todos" }} />
         <div className="mt-8 grid gap-5 md:grid-cols-2">
-          <Link href="/presentacion/iphone-18-pro-max" className="group relative block overflow-hidden rounded-[2rem] border border-linea bg-black">
+          <Link href="/presentacion/iphone-18-pro-max" className="group relative block overflow-hidden rounded-[2rem] border border-linea bg-black text-[#ecf1ec]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={conBase("/vitrina/iphone-18-pro-max/highlights-colors.webp")} alt="" className="aspect-[4/3] w-full object-contain pt-28 transition duration-700 group-hover:scale-105" />
             <div className="absolute inset-x-0 top-0 p-7 text-center">
               <p className="text-3xl font-semibold tracking-tight">iPhone 18 Pro Max</p>
               <p className="mt-1 texto-franja text-lg">Pro, todavía más lejos.</p>
-              <p className="mt-3 text-sm text-niebla group-hover:text-hueso">Ver presentación ›</p>
+              <p className="mt-3 text-sm text-[#8d9c99] group-hover:text-white">Ver presentación ›</p>
             </div>
           </Link>
-          <Link href="/presentacion/iphone-duo" className="group relative block overflow-hidden rounded-[2rem] bg-white text-neutral-900">
+          <Link href="/presentacion/iphone-duo" className="group relative block overflow-hidden rounded-[2rem] border border-linea bg-negro">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={conBase("/vitrina/iphone-duo/hero-display.webp")} alt="" className="aspect-[4/3] w-full object-contain pt-24 transition duration-700 group-hover:scale-105" />
+            <img src={conBase(`/vitrina/iphone-duo/hero-display${tema === "claro" ? "" : "-oscuro"}.webp`)} alt="" className="aspect-[4/3] w-full object-contain pt-24 transition duration-700 group-hover:scale-105" />
             <div className="absolute inset-x-0 top-0 p-7 text-center">
               <p className="text-3xl font-semibold tracking-tight">iPhone Duo</p>
               <p className="mt-1 text-lg">El primer iPhone plegable.</p>
-              <p className="mt-3 text-sm text-neutral-500 group-hover:text-neutral-900">Ver presentación ›</p>
+              <p className="mt-3 text-sm text-niebla group-hover:text-hueso">Ver presentación ›</p>
             </div>
           </Link>
         </div>
@@ -157,7 +159,7 @@ export default function Inicio() {
                   <span className="flex-1 text-lg font-light md:text-xl">{p.nombre}</span>
                   <span className="hidden gap-1 sm:flex" aria-hidden="true">
                     {p.colores.map((c) => (
-                      <span key={c.nombre} className="size-3 rounded-full ring-1 ring-white/20" style={{ background: c.hex }} />
+                      <span key={c.nombre} className="size-3 rounded-full ring-1 ring-hueso/20" style={{ background: c.hex }} />
                     ))}
                   </span>
                   {d != null && <span className="w-32 text-right text-sm text-niebla md:w-40">Desde {formatoCOP(d)}</span>}

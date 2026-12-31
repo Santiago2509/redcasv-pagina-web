@@ -7,6 +7,7 @@
  */
 @theme {
   --color-negro: #000000;
+  --color-tinta: #000000; /* texto sobre la franja o el lima: oscuro en ambos temas */
   --color-superficie: #0a1212; /* paneles: negro con un tinte teal mínimo */
   --color-superficie-2: #101c1c;
   --color-linea: #1d2b2a;
@@ -37,6 +38,25 @@
 :root {
   --franja: linear-gradient(100deg, #2e8a8c 0%, #22a99a 45%, #7cc242 100%);
   color-scheme: dark;
+}
+
+/*
+ * Tema claro: se reasignan los mismos tokens, así todo el sitio cambia sin tocar componentes
+ * ("negro" = fondo, "hueso" = texto). Verde y turquesa más oscuros para que se lean sobre blanco.
+ * El tema lo pone el script de src/app/layout.tsx en <html data-tema> antes de pintar.
+ */
+:root[data-tema="claro"] {
+  --color-negro: #ffffff;
+  --color-superficie: #f4f6f5;
+  --color-superficie-2: #e9eeec;
+  --color-linea: #dce3e1;
+  --color-hueso: #101615;
+  --color-niebla: #5d6b68;
+  --color-lima: #4a8b1c;
+  --color-turquesa: #13897d;
+  --color-alerta: #a86a10;
+  --color-error: #d23c3c;
+  color-scheme: light;
 }
 
 html {

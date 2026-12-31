@@ -28,7 +28,7 @@ export function TarjetaProducto({ producto }: { producto: ProductoConVariantes }
           {producto.colores.map((c) => (
             <li
               key={c.nombre}
-              className="size-3.5 rounded-full ring-1 ring-white/20"
+              className="size-3.5 rounded-full ring-1 ring-hueso/20"
               style={{ background: c.hex }}
               title={c.nombre}
             />

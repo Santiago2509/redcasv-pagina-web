@@ -163,7 +163,7 @@ function Ficha({ slug: slugProp }: { slug?: string }) {
                   aria-label={c.nombre}
                   title={c.nombre}
                   className={`size-10 rounded-full ring-offset-2 ring-offset-negro transition-shadow ${
-                    c.nombre === color ? "ring-2 ring-lima" : "ring-1 ring-white/25 hover:ring-white/60"
+                    c.nombre === color ? "ring-2 ring-lima" : "ring-1 ring-hueso/25 hover:ring-hueso/60"
                   }`}
                   style={{ background: c.hex }}
                 />

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BotonEnlace } from "@/components/ui/Boton";
 import { useProducto } from "@/hooks/datos";
+import { useTema } from "@/hooks/tema";
 import { formatoCapacidad, formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
 import { conBase } from "@/lib/rutas";
 import type { Bloque, Medio, Vitrina } from "@/data/vitrinas";
@@ -42,12 +43,12 @@ function Aparecer({ children, className = "", retraso = 0 }: { children: ReactNo
   );
 }
 
-function VideoVitrina({ slug, medio, className = "", etiqueta }: { slug: string; medio: Medio; className?: string; etiqueta: string }) {
+function VideoVitrina({ slug, medio, oscuro = false, className = "", etiqueta }: { slug: string; medio: Medio; oscuro?: boolean; className?: string; etiqueta: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [cargar, setCargar] = useState(false);
   const [estado, setEstado] = useState<"quieto" | "reproduciendo" | "terminado">("quieto");
   const [reducir, setReducir] = useState(false);
-  const base = conBase(`/vitrina/${slug}/${medio.video}`);
+  const base = conBase(`/vitrina/${slug}/${medio.video}${oscuro ? "-oscuro" : ""}`);
 
   useEffect(() => {
     const el = ref.current;
@@ -120,9 +121,19 @@ function VideoVitrina({ slug, medio, className = "", etiqueta }: { slug: string;
 
 export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
   const { producto } = useProducto(vitrina.slug);
-  const claro = vitrina.tema === "claro";
+  const { tema } = useTema();
+  const claro = tema === "claro";
+  // Duo (videos sobre blanco): en tema oscuro usa la versión con fondo negro.
+  // Pro Max (videos sobre negro): en tema claro va en tarjetas negras redondeadas, como hace Apple.
+  const versionOscura = (m: Medio) => vitrina.fondo === "blanco" && !claro && !!m.oscuro;
+  const enTarjeta = vitrina.fondo === "negro" && claro;
+  const fondoVideo = vitrina.fondo === "negro" || !claro ? "bg-black" : "bg-white";
+  const video = (m: Medio, etiqueta: string, className: string) => (
+    <VideoVitrina key={`${m.video}-${versionOscura(m)}`} slug={vitrina.slug} medio={m} oscuro={versionOscura(m)} etiqueta={etiqueta} className={className} />
+  );
+  const tarjeta = "contenedor [&_video]:rounded-[2rem] [&_video]:bg-black";
   const desde = producto ? precioDesde(producto) : null;
-  const tono = claro ? "text-neutral-500" : "text-niebla";
+  const tono = "text-niebla";
   const caps = producto ? [...new Set(producto.variantes.map((v) => v.capacidadGB))].sort((a, b) => (a ?? 0) - (b ?? 0)) : [];
   const enlaceCompra = `/productos/${vitrina.slug}`;
 
@@ -133,9 +144,9 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
           <section key={i} className="overflow-hidden pt-14 pb-10 text-center md:pt-20">
             <Aparecer className="contenedor">
               <h1 className="text-[2.6rem] font-semibold tracking-[-0.03em] md:text-7xl">{vitrina.nombre}</h1>
-              <p className={`mt-3 text-2xl font-light md:text-4xl ${claro ? "" : "texto-franja"}`}>{b.lema}</p>
+              <p className="mt-3 text-2xl font-light texto-franja md:text-4xl">{b.lema}</p>
             </Aparecer>
-            <VideoVitrina slug={vitrina.slug} medio={b.medio} etiqueta={vitrina.nombre} className="mx-auto mt-6 max-w-[1100px]" />
+            {video(b.medio, vitrina.nombre, enTarjeta ? `${tarjeta} mt-6` : "mx-auto mt-6 max-w-[1100px]")}
             <Aparecer className="contenedor" retraso={200}>
               <p className={`mx-auto max-w-xl text-lg leading-relaxed ${tono}`}>{b.texto}</p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -149,15 +160,14 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
         return (
           <section key={i} className="py-16 md:py-24">
             <Aparecer className="contenedor max-w-3xl text-center">
-              <p className={`text-lg font-medium ${claro ? "text-[#2E8A8C]" : "text-lima"}`}>{b.antetitulo}</p>
+              <p className={`text-lg font-medium text-lima`}>{b.antetitulo}</p>
               <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl md:text-6xl">{b.titulo}</h2>
             </Aparecer>
-            <VideoVitrina
-              slug={vitrina.slug}
-              medio={b.medio}
-              etiqueta={b.titulo}
-              className={b.enmarcado ? "contenedor mt-10 [&_video]:rounded-[2rem]" : "mx-auto mt-10 max-w-[1300px]"}
-            />
+            {video(
+              b.medio,
+              b.titulo,
+              b.enmarcado || enTarjeta ? `${tarjeta} mt-10` : "mx-auto mt-10 max-w-[1300px]",
+            )}
             <Aparecer className="contenedor mt-10 max-w-2xl">
               <p className={`text-lg leading-relaxed md:text-xl ${tono}`}>{b.texto}</p>
             </Aparecer>
@@ -171,10 +181,10 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
                 <h2 className="mb-10 text-center text-3xl font-semibold tracking-[-0.02em] text-balance md:text-5xl">{b.titulo}</h2>
               </Aparecer>
             )}
-            <div className={`grid gap-x-8 gap-y-10 border-y py-10 sm:grid-cols-2 lg:grid-cols-4 ${claro ? "border-neutral-200" : "border-linea"}`}>
+            <div className="grid gap-x-8 gap-y-10 border-y border-linea py-10 sm:grid-cols-2 lg:grid-cols-4">
               {b.items.map((c, k) => (
                 <Aparecer key={c.valor} retraso={k * 120}>
-                  <p className={`text-5xl font-semibold tracking-tight md:text-6xl ${claro ? "" : "texto-franja"}`}>{c.valor}</p>
+                  <p className="text-5xl font-semibold tracking-tight texto-franja md:text-6xl">{c.valor}</p>
                   <p className={`mt-3 leading-snug ${tono}`}>{c.etiqueta}</p>
                 </Aparecer>
               ))}
@@ -185,19 +195,14 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
         return (
           <section key={i} className="contenedor py-16 md:py-24">
             <Aparecer className="max-w-3xl">
-              <p className={`text-lg font-medium ${claro ? "text-[#2E8A8C]" : "text-lima"}`}>{b.antetitulo}</p>
+              <p className={`text-lg font-medium text-lima`}>{b.antetitulo}</p>
               <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl md:text-6xl">{b.titulo}</h2>
             </Aparecer>
             <div className={`mt-10 grid gap-6 ${b.items.length === 3 ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
               {b.items.map((it, k) => (
                 <Aparecer key={it.video} retraso={k * 150}>
-                  <article className={`overflow-hidden rounded-[2rem] ${claro ? "bg-neutral-100" : "bg-superficie"}`}>
-                    <VideoVitrina
-                      slug={vitrina.slug}
-                      medio={it}
-                      etiqueta={it.titulo}
-                      className={`aspect-[16/10] ${claro ? "bg-white" : "bg-black"} [&_video]:h-full ${it.bucle ? "[&_video]:object-cover" : "[&_video]:object-contain"}`}
-                    />
+                  <article className="overflow-hidden rounded-[2rem] bg-superficie">
+                    {video(it, it.titulo, `aspect-[16/10] ${fondoVideo} [&_video]:h-full ${it.bucle ? "[&_video]:object-cover" : "[&_video]:object-contain"}`)}
                     <div className="p-7">
                       <h3 className="text-xl font-semibold">{it.titulo}</h3>
                       <p className={`mt-2 leading-relaxed ${tono}`}>{it.texto}</p>
@@ -212,18 +217,16 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
   };
 
   return (
-    <div className={`overflow-x-clip ${claro ? "bg-white text-neutral-900" : "bg-negro text-hueso"}`}>
+    <div className="overflow-x-clip bg-negro text-hueso">
       {/* Barra fija como la de Apple: nombre + comprar */}
       <div
-        className={`sticky top-16 z-30 border-b backdrop-blur-md ${
-          claro ? "border-neutral-200 bg-white/80" : "border-linea bg-negro/80"
-        }`}
+        className="sticky top-16 z-30 border-b border-linea bg-negro/80 backdrop-blur-md"
       >
         <div className="contenedor flex h-12 items-center justify-between gap-4">
           <span className="text-lg font-semibold">{vitrina.nombre}</span>
           <div className="flex items-center gap-4 text-sm">
             <a href="#especificaciones" className={`hidden sm:inline ${tono} hover:underline`}>Especificaciones</a>
-            <Link href={enlaceCompra} className="rounded-full bg-franja px-4 py-1.5 font-medium text-negro">Comprar</Link>
+            <Link href={enlaceCompra} className="rounded-full bg-franja px-4 py-1.5 font-medium text-tinta">Comprar</Link>
           </div>
         </div>
       </div>
@@ -258,7 +261,7 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
               )}
               <BotonEnlace href={enlaceCompra} className="mt-6">Elegir color y capacidad</BotonEnlace>
             </div>
-            <dl className={`divide-y ${claro ? "divide-neutral-200" : "divide-linea"}`}>
+            <dl className="divide-y divide-linea">
               {Object.entries(producto.especificaciones).map(([k, v]) => (
                 <div key={k} className="grid gap-1 py-4 sm:grid-cols-[11rem_1fr]">
                   <dt className={tono}>{k}</dt>

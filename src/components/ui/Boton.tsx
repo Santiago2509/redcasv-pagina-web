@@ -5,8 +5,8 @@ type Variante = "principal" | "secundario" | "fantasma";
 
 const estilos: Record<Variante, string> = {
   principal:
-    "bg-franja text-negro font-medium hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100",
-  secundario: "border border-linea text-hueso hover:border-turquesa hover:text-white disabled:opacity-40",
+    "bg-franja text-tinta font-medium hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100",
+  secundario: "border border-linea text-hueso hover:border-turquesa hover:text-hueso disabled:opacity-40",
   fantasma: "text-niebla hover:text-hueso",
 };
 

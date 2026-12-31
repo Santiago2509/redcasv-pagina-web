@@ -95,7 +95,7 @@ function DetalleAdmin({ pedido }: { pedido: Pedido }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {TRANSICIONES[pedido.estado].map((e) => (
               <button key={e} type="button" onClick={() => cambiar(e)}
-                className={`rounded-full px-4 py-2 text-sm ${e === "cancelado" ? "border border-error/50 text-error hover:bg-error/10" : "bg-franja font-medium text-negro"}`}>
+                className={`rounded-full px-4 py-2 text-sm ${e === "cancelado" ? "border border-error/50 text-error hover:bg-error/10" : "bg-franja font-medium text-tinta"}`}>
                 {ACCION[e]}
               </button>
             ))}

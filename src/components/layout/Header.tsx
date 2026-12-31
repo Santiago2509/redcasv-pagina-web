@@ -7,6 +7,7 @@
  *    entra a su submenú con un botón para volver.
  */
 import Link from "next/link";
+import { useTema } from "@/hooks/tema";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/marca/Logo";
@@ -120,6 +121,7 @@ export function Header() {
     if (q.trim()) router.push(`/buscar?q=${encodeURIComponent(q.trim())}`);
   };
 
+  const { tema, cambiar: cambiarTema } = useTema();
   const seccion = MENU.find((m) => m.id === abierto);
   const icono = "grid size-10 place-items-center rounded-full text-niebla transition-colors hover:text-hueso";
 
@@ -159,13 +161,31 @@ export function Header() {
                 <path d="m16 16 4.5 4.5" strokeLinecap="round" />
               </svg>
             </button>
+            <button
+              type="button"
+              onClick={() => cambiarTema()}
+              className={icono}
+              aria-label={tema === "claro" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"}
+              title={tema === "claro" ? "Tema oscuro" : "Tema claro"}
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                {tema === "claro" ? (
+                  <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" strokeLinejoin="round" />
+                ) : (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+                  </>
+                )}
+              </svg>
+            </button>
             <Link href="/carrito" className={`relative ${icono}`} aria-label={`Carrito, ${unidades} ${unidades === 1 ? "producto" : "productos"}`}>
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z" strokeLinejoin="round" />
                 <path d="M9 7V6a3 3 0 0 1 6 0v1" />
               </svg>
               {unidades > 0 && (
-                <span className="absolute top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-lima px-1 text-[0.6875rem] leading-4.5 font-semibold text-negro">
+                <span className="absolute top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-lima px-1 text-[0.6875rem] leading-4.5 font-semibold text-tinta">
                   {unidades}
                 </span>
               )}

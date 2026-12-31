@@ -9,6 +9,8 @@ export interface Medio {
   video: string;
   /** Repetir en bucle (escenas de foto/video). Si no, se reproduce una vez y queda quieto como en Apple. */
   bucle?: boolean;
+  /** Hay versión con el fondo blanco cambiado a negro (<video>-oscuro.mp4) para el tema oscuro. */
+  oscuro?: boolean;
 }
 
 export type Bloque =
@@ -20,8 +22,8 @@ export type Bloque =
 export interface Vitrina {
   slug: string;
   nombre: string;
-  /** Duo usa fondo blanco porque sus videos vienen sobre blanco. */
-  tema: "oscuro" | "claro";
+  /** Color de fondo con el que vienen los videos de Apple (Pro Max: negro, Duo: blanco). */
+  fondo: "negro" | "blanco";
   bloques: Bloque[];
 }
 
@@ -29,7 +31,7 @@ export const VITRINAS: Record<string, Vitrina> = {
   "iphone-18-pro-max": {
     slug: "iphone-18-pro-max",
     nombre: "iPhone 18 Pro Max",
-    tema: "oscuro",
+    fondo: "negro",
     bloques: [
       {
         tipo: "portada",
@@ -120,17 +122,17 @@ export const VITRINAS: Record<string, Vitrina> = {
   "iphone-duo": {
     slug: "iphone-duo",
     nombre: "iPhone Duo",
-    tema: "claro",
+    fondo: "blanco",
     bloques: [
       {
         tipo: "portada",
-        medio: { video: "hero" },
+        medio: { video: "hero", oscuro: true },
         lema: "Hola, hola.",
         texto: "El primer iPhone plegable. Dos pantallas, titanio y chip A20 Pro.",
       },
       {
         tipo: "medio",
-        medio: { video: "hero-display" },
+        medio: { video: "hero-display", oscuro: true },
         antetitulo: "Diseño plegable",
         titulo: "Un iPhone nuevo se despliega.",
         texto:
@@ -147,7 +149,7 @@ export const VITRINAS: Record<string, Vitrina> = {
       },
       {
         tipo: "medio",
-        medio: { video: "versatility-hero" },
+        medio: { video: "versatility-hero", oscuro: true },
         antetitulo: "Versatilidad",
         titulo: "iOS reinventado. Se acomoda a todo.",
         texto:
@@ -158,13 +160,13 @@ export const VITRINAS: Record<string, Vitrina> = {
         antetitulo: "Hecho para durar",
         titulo: "Bonito por fuera. Resistente por dentro.",
         items: [
-          { video: "design", titulo: "Cerrado, compacto", texto: "Cómodo en la mano, con los controles a un lado y más espacio vertical para las apps." },
+          { video: "design", oscuro: true, titulo: "Cerrado, compacto", texto: "Cómodo en la mano, con los controles a un lado y más espacio vertical para las apps." },
           {
-            video: "highlights-durability",
+            video: "highlights-durability", oscuro: true,
             titulo: "Titanio grado 5",
             texto: "Marco y tapa de bisagra de titanio, capa antirrayones en la pantalla interior, Ceramic Shield y resistencia IP68.",
           },
-          { video: "highlights-chip", titulo: "Chip A20 Pro", texto: "Neural Engine doble de 16 núcleos y cámara de vapor para juegos y tareas exigentes." },
+          { video: "highlights-chip", oscuro: true, titulo: "Chip A20 Pro", texto: "Neural Engine doble de 16 núcleos y cámara de vapor para juegos y tareas exigentes." },
         ],
       },
       {

@@ -18,7 +18,7 @@ export function Franja({
 }) {
   return (
     <div className="flex items-end justify-between gap-4" id={id}>
-      <div className="bg-franja corte-franja py-2.5 pr-14 pl-5 text-negro md:py-3 md:pr-16 md:pl-6">
+      <div className="bg-franja corte-franja py-2.5 pr-14 pl-5 text-tinta md:py-3 md:pr-16 md:pl-6">
         <h2 className="text-xl leading-none font-medium tracking-tight md:text-2xl">{titulo}</h2>
         {detalle && <p className="mt-1 text-sm leading-tight font-normal opacity-80">{detalle}</p>}
       </div>

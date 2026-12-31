@@ -261,7 +261,7 @@ function FilaVariante({ v, hex }: { v: Variante; hex?: string }) {
     <tr>
       <td className="py-2">
         <span className="inline-flex items-center gap-2">
-          <span className="size-3 rounded-full ring-1 ring-white/20" style={{ background: hex }} />
+          <span className="size-3 rounded-full ring-1 ring-hueso/20" style={{ background: hex }} />
           {v.color}
         </span>
       </td>

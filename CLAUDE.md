@@ -43,7 +43,7 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 
 ## Presentaciones estilo Apple
 - `/presentacion/iphone-18-pro-max` y `/presentacion/iphone-duo`: videos de apple.com que se reproducen al llegar a ellos, cifras, galería y especificaciones (del producto en Supabase) con botón Comprar.
-- Contenido en `src/data/vitrinas.ts`; componente `src/components/vitrina/PaginaVitrina.tsx`; videos comprimidos (mp4 sin audio + último cuadro webp) en `public/vitrina/<slug>/`. Duo usa fondo blanco porque sus videos vienen sobre blanco.
+- Contenido en `src/data/vitrinas.ts`; componente `src/components/vitrina/PaginaVitrina.tsx`; videos comprimidos (mp4 sin audio + último cuadro webp) en `public/vitrina/<slug>/`. Siguen el tema del sitio: el Duo trae videos sobre blanco y para el tema oscuro hay versión `-oscuro` (fondo cambiado a negro con `scripts/fondo-video.py`, que detecta el fondo desde los bordes); los del Pro Max son tomas sobre negro con brillos que no se pueden pasar a blanco, así que en tema claro van en tarjetas negras redondeadas.
 - Son la entrada pública de esos modelos: `enlaceProducto(slug)` (en `vitrinas.ts`) hace que las tarjetas del catálogo e inicio lleven a la presentación; desde ahí "Comprar" / "Elegir color y capacidad" van a la ficha `/productos/[slug]`. El carrito sigue enlazando a la ficha. También hay enlaces en el menú iPhone ("Conoce lo nuevo") y en el inicio.
 
 ## Menú superior
@@ -51,7 +51,9 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 - Las categorías de Mac, iPad, Watch, AirPods y Hogar están en `CATEGORIAS_MENU` (`src/data/semilla.ts`). La versión 2 de Dexie (`db.ts`) las agrega y pone `precioUSD` en navegadores que ya tenían la tienda abierta. Categoría vacía = invita a cotizar por WhatsApp.
 
 ## Marca y diseño
-- Tema oscuro, negro puro. Tokens en `src/app/globals.css`: teal `#2E8A8C`, turquesa `#22A99A`, lima `#7CC242`, hueso `#ECF1EC`, niebla `#8D9C99`.
+- **Dos temas**, oscuro (por defecto, marca) y claro, con el botón sol/luna del encabezado (`useTema` en `src/hooks/tema.ts`; se guarda en localStorage y un script en `<head>` de `layout.tsx` pone `<html data-tema>` antes de pintar).
+  - Tokens en `src/app/globals.css`: teal `#2E8A8C`, turquesa `#22A99A`, lima `#7CC242`, hueso `#ECF1EC`, niebla `#8D9C99`. El tema claro **reasigna los mismos tokens** en `:root[data-tema="claro"]` (`negro` = fondo blanco, `hueso` = texto oscuro, lima/turquesa más oscuros). Usar siempre tokens (`bg-negro`, `text-hueso`, `border-linea`…), no `bg-black`/`text-white`.
+  - `text-tinta` = texto negro fijo sobre la franja o el lima (botones).
 - Franja degradada teal→lima con corte diagonal (`bg-franja corte-franja`, componente `Franja`) y ondas de líneas (`Ondas`): vienen de los catálogos de Redcasv.
 - Tipografía: Sora Variable (@fontsource, sin Google Fonts). El logo usa Ubuntu convertido a trazos.
 - Logo: `src/components/marca/logo-geometria.ts` (reconstrucción vectorial; pendiente recibir el original). Pantalla de carga animada: `PantallaCarga.tsx`, solo en la página de inicio y en cada entrada; al terminar sube como telón (respeta reducir movimiento). SVG sueltos en `public/marca/`.
