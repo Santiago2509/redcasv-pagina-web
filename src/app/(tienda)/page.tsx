@@ -10,6 +10,7 @@ import { TIENDA } from "@/config/tienda";
 import { useCategorias, useProducto, useProductos } from "@/hooks/datos";
 import { formatoCOP, precioDesde } from "@/lib/dominio/catalogo";
 import { dividirPago } from "@/lib/dominio/pedidos";
+import { conBase } from "@/lib/rutas";
 
 const PASOS = [
   { titulo: "Pides y abonas el 50%", texto: "Eliges modelo, color y capacidad. Confirmas el pedido con la mitad del valor." },
@@ -106,6 +107,26 @@ export default function Inicio() {
       {/* ───────── iPhone 18 ───────── */}
       <section className="contenedor mt-20">
         <Franja titulo="iPhone 18" detalle="Lo más nuevo de Apple" enlace={{ href: "/categorias/iphone-18", texto: "Ver todos" }} />
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <Link href="/presentacion/iphone-18-pro-max" className="group relative block overflow-hidden rounded-[2rem] border border-linea bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={conBase("/vitrina/iphone-18-pro-max/highlights-colors.webp")} alt="" className="aspect-[4/3] w-full object-contain pt-28 transition duration-700 group-hover:scale-105" />
+            <div className="absolute inset-x-0 top-0 p-7 text-center">
+              <p className="text-3xl font-semibold tracking-tight">iPhone 18 Pro Max</p>
+              <p className="mt-1 texto-franja text-lg">Pro, todavía más lejos.</p>
+              <p className="mt-3 text-sm text-niebla group-hover:text-hueso">Ver presentación ›</p>
+            </div>
+          </Link>
+          <Link href="/presentacion/iphone-duo" className="group relative block overflow-hidden rounded-[2rem] bg-white text-neutral-900">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={conBase("/vitrina/iphone-duo/hero-display.webp")} alt="" className="aspect-[4/3] w-full object-contain pt-24 transition duration-700 group-hover:scale-105" />
+            <div className="absolute inset-x-0 top-0 p-7 text-center">
+              <p className="text-3xl font-semibold tracking-tight">iPhone Duo</p>
+              <p className="mt-1 text-lg">El primer iPhone plegable.</p>
+              <p className="mt-3 text-sm text-neutral-500 group-hover:text-neutral-900">Ver presentación ›</p>
+            </div>
+          </Link>
+        </div>
         <div className="mt-8">
           <GrillaProductos productos={g18} />
         </div>

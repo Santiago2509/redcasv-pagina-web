@@ -41,6 +41,11 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
   - Archivos de `public/` y `fetch` llevan `conBase()` (`src/lib/rutas.ts`); `next/link` y el router ya agregan el prefijo. Cambios de filtros/color usan `window.history.replaceState`, no `router.replace`.
   - Probar local: `GITHUB_PAGES=true npm run build` y servir `out/` bajo `/redcasv-pagina-web`.
 
+## Presentaciones estilo Apple
+- `/presentacion/iphone-18-pro-max` y `/presentacion/iphone-duo`: videos de apple.com que se reproducen al llegar a ellos, cifras, galería y especificaciones (del producto en Supabase) con botón Comprar.
+- Contenido en `src/data/vitrinas.ts`; componente `src/components/vitrina/PaginaVitrina.tsx`; videos comprimidos (mp4 sin audio + último cuadro webp) en `public/vitrina/<slug>/`. Duo usa fondo blanco porque sus videos vienen sobre blanco.
+- Enlaces: menú iPhone ("Conoce lo nuevo"), tarjetas en la sección iPhone 18 del inicio y "Ver la presentación" en la ficha.
+
 ## Menú superior
 - Mega menú estilo tienda Apple, en español: Tienda, Mac, iPad, iPhone, Watch, AirPods, Hogar, Accesorios (sin Vision, Entretenimiento ni Soporte). Contenido en `src/config/menu.ts`; componente `src/components/layout/Header.tsx` (panel al pasar el mouse en escritorio, lista con submenús en celular).
 - Las categorías de Mac, iPad, Watch, AirPods y Hogar están en `CATEGORIAS_MENU` (`src/data/semilla.ts`). La versión 2 de Dexie (`db.ts`) las agrega y pone `precioUSD` en navegadores que ya tenían la tienda abierta. Categoría vacía = invita a cotizar por WhatsApp.

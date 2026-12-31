@@ -12,6 +12,7 @@ import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
 import { VisualProducto } from "@/components/catalogo/VisualProducto";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { TIENDA } from "@/config/tienda";
+import { VITRINAS } from "@/data/vitrinas";
 import { useProducto, useProductos, useTasa } from "@/hooks/datos";
 import { repos } from "@/lib/datos";
 import {
@@ -106,6 +107,11 @@ function Ficha({ slug: slugProp }: { slug?: string }) {
           </nav>
           <h1 className="mt-4 text-[2.5rem] leading-none font-extralight tracking-[-0.03em] md:text-[3.5rem]">{producto.nombre}</h1>
           <p className="mt-4 max-w-md leading-relaxed text-niebla">{producto.descripcion}</p>
+          {VITRINAS[producto.slug] && (
+            <Link href={`/presentacion/${producto.slug}`} className="mt-3 inline-flex items-center gap-1 text-lima hover:underline">
+              Ver la presentación del {producto.nombre} <span aria-hidden="true">›</span>
+            </Link>
+          )}
 
           {/* Precio */}
           <div className="mt-8 border-y border-linea py-6">

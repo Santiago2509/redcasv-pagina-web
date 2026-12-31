@@ -115,6 +115,13 @@ export const MENU: SeccionMenu[] = [
         ],
       },
       {
+        titulo: "Conoce lo nuevo",
+        enlaces: [
+          { texto: "iPhone 18 Pro Max", href: "/presentacion/iphone-18-pro-max" },
+          { texto: "iPhone Duo", href: "/presentacion/iphone-duo" },
+        ],
+      },
+      {
         titulo: "Comprar iPhone",
         enlaces: [
           { texto: "Fundas", href: cat("fundas") },
