@@ -21,7 +21,7 @@ export interface Categoria {
   activa: boolean;
 }
 
-export type TipoProducto = "iphone" | "accesorio";
+export type TipoProducto = "iphone" | "mac" | "ipad" | "accesorio";
 
 export interface ColorOpcion {
   nombre: string;

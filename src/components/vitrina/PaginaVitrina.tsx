@@ -119,23 +119,40 @@ function VideoVitrina({ slug, medio, oscuro = false, className = "", etiqueta }:
   );
 }
 
+/** Botón de compra de un tamaño (MacBook Pro 14″ / 16″) con su precio desde. */
+function BotonModelo({ slug, etiqueta }: { slug: string; etiqueta: string }) {
+  const { producto } = useProducto(slug);
+  const desde = producto ? precioDesde(producto) : null;
+  return (
+    <Link href={`/productos/${slug}`} className="flex items-center justify-between gap-4 rounded-2xl border border-linea px-5 py-4 transition-colors hover:border-lima">
+      <span className="text-lg font-semibold">{etiqueta}</span>
+      <span className="text-right text-sm text-niebla">
+        {desde != null ? `Desde ${formatoCOP(desde)}` : "…"}
+        <span className="ml-2 text-lima" aria-hidden="true">›</span>
+      </span>
+    </Link>
+  );
+}
+
 export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
-  const { producto } = useProducto(vitrina.slug);
+  const { producto } = useProducto(vitrina.producto ?? vitrina.slug);
   const { tema } = useTema();
   const claro = tema === "claro";
-  // Duo (videos sobre blanco): en tema oscuro usa la versión con fondo negro.
-  // Pro Max (videos sobre negro): en tema claro va en tarjetas negras redondeadas, como hace Apple.
+  // Videos sobre blanco (Duo, iPad mini): en tema oscuro usan la versión con fondo negro si la hay;
+  // si no, van en tarjetas blancas redondeadas. Videos sobre negro (Pro Max, MacBook Pro): en tema claro
+  // van en tarjetas negras redondeadas, como hace Apple.
   const versionOscura = (m: Medio) => vitrina.fondo === "blanco" && !claro && !!m.oscuro;
-  const enTarjeta = vitrina.fondo === "negro" && claro;
-  const fondoVideo = vitrina.fondo === "negro" || !claro ? "bg-black" : "bg-white";
+  const enTarjeta = (m: Medio) => (vitrina.fondo === "negro" ? claro : !claro && !m.oscuro);
+  const fondoVideo = (m: Medio) => (vitrina.fondo === "negro" || versionOscura(m) ? "bg-black" : "bg-white");
   const video = (m: Medio, etiqueta: string, className: string) => (
     <VideoVitrina key={`${m.video}-${versionOscura(m)}`} slug={vitrina.slug} medio={m} oscuro={versionOscura(m)} etiqueta={etiqueta} className={className} />
   );
-  const tarjeta = "contenedor [&_video]:rounded-[2rem] [&_video]:bg-black";
+  const tarjeta = `contenedor [&_video]:rounded-[2rem] ${vitrina.fondo === "negro" ? "[&_video]:bg-black" : "[&_video]:bg-white"}`;
   const desde = producto ? precioDesde(producto) : null;
   const tono = "text-niebla";
   const caps = producto ? [...new Set(producto.variantes.map((v) => v.capacidadGB))].sort((a, b) => (a ?? 0) - (b ?? 0)) : [];
-  const enlaceCompra = `/productos/${vitrina.slug}`;
+  // Con varios tamaños, "Comprar" lleva a la sección donde se elige el tamaño.
+  const enlaceCompra = vitrina.modelos ? "#comprar" : `/productos/${vitrina.producto ?? vitrina.slug}`;
 
   const bloque = (b: Bloque, i: number) => {
     switch (b.tipo) {
@@ -146,7 +163,7 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
               <h1 className="text-[2.6rem] font-semibold tracking-[-0.03em] md:text-7xl">{vitrina.nombre}</h1>
               <p className="mt-3 text-2xl font-light texto-franja md:text-4xl">{b.lema}</p>
             </Aparecer>
-            {video(b.medio, vitrina.nombre, enTarjeta ? `${tarjeta} mt-6` : "mx-auto mt-6 max-w-[1100px]")}
+            {video(b.medio, vitrina.nombre, enTarjeta(b.medio) ? `${tarjeta} mt-6` : "mx-auto mt-6 max-w-[1100px]")}
             <Aparecer className="contenedor" retraso={200}>
               <p className={`mx-auto max-w-xl text-lg leading-relaxed ${tono}`}>{b.texto}</p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -166,7 +183,7 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
             {video(
               b.medio,
               b.titulo,
-              b.enmarcado || enTarjeta ? `${tarjeta} mt-10` : "mx-auto mt-10 max-w-[1300px]",
+              b.enmarcado || enTarjeta(b.medio) ? `${tarjeta} mt-10` : "mx-auto mt-10 max-w-[1300px]",
             )}
             <Aparecer className="contenedor mt-10 max-w-2xl">
               <p className={`text-lg leading-relaxed md:text-xl ${tono}`}>{b.texto}</p>
@@ -202,7 +219,7 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
               {b.items.map((it, k) => (
                 <Aparecer key={it.video} retraso={k * 150}>
                   <article className="overflow-hidden rounded-[2rem] bg-superficie">
-                    {video(it, it.titulo, `aspect-[16/10] ${fondoVideo} [&_video]:h-full ${it.bucle ? "[&_video]:object-cover" : "[&_video]:object-contain"}`)}
+                    {video(it, it.titulo, `aspect-[16/10] ${fondoVideo(it)} [&_video]:h-full ${it.bucle ? "[&_video]:object-cover" : "[&_video]:object-contain"}`)}
                     <div className="p-7">
                       <h3 className="text-xl font-semibold">{it.titulo}</h3>
                       <p className={`mt-2 leading-relaxed ${tono}`}>{it.texto}</p>
@@ -237,6 +254,7 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
       <section id="especificaciones" className="contenedor scroll-mt-32 py-20">
         <Aparecer>
           <h2 className="text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl md:text-6xl">Especificaciones</h2>
+          {vitrina.modelos && producto && <p className={`mt-3 ${tono}`}>Del {producto.nombre}. Configuración estándar; otras configuraciones, por cotización.</p>}
         </Aparecer>
         {producto ? (
           <div className="mt-10 grid gap-12 md:grid-cols-[1fr_2fr]">
@@ -250,7 +268,7 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
                   </li>
                 ))}
               </ul>
-              <p className={`mt-8 text-sm ${tono}`}>Capacidad</p>
+              <p className={`mt-8 text-sm ${tono}`}>{producto.tipo === "mac" ? "Almacenamiento (SSD)" : "Capacidad"}</p>
               <p className="mt-2">{caps.map((c) => formatoCapacidad(c)).join(" · ")}</p>
               {desde != null && (
                 <>
@@ -259,7 +277,16 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
                   <p className={`mt-1 text-sm ${tono}`}>Pagas la mitad al pedir y la otra mitad al recibir. Envío incluido.</p>
                 </>
               )}
-              <BotonEnlace href={enlaceCompra} className="mt-6">Elegir color y capacidad</BotonEnlace>
+              {vitrina.modelos ? (
+                <div id="comprar" className="mt-8 scroll-mt-32">
+                  <p className={`text-sm ${tono}`}>Elige el tamaño</p>
+                  <div className="mt-3 grid gap-3">
+                    {vitrina.modelos.map((m) => <BotonModelo key={m.slug} {...m} />)}
+                  </div>
+                </div>
+              ) : (
+                <BotonEnlace href={enlaceCompra} className="mt-6">Elegir color y capacidad</BotonEnlace>
+              )}
             </div>
             <dl className="divide-y divide-linea">
               {Object.entries(producto.especificaciones).map(([k, v]) => (

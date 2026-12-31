@@ -25,6 +25,9 @@ export default function Inicio() {
   const { producto: estrella } = useProducto("iphone-18-pro");
   const { tema } = useTema();
   const { productos: g18 } = useProductos({ categoriaId: "cat-iphone-18" });
+  const { productos: macs } = useProductos({ categoriaId: "cat-mac" });
+  const { productos: ipads } = useProductos({ categoriaId: "cat-ipad" });
+  const destacadosMacIpad = [...(macs ?? []), ...(ipads ?? [])].filter((p) => p.destacado && p.activo).slice(0, 8);
   const { productos: g17 } = useProductos({ categoriaId: "cat-iphone-17" });
   const { productos: anteriores } = useProductos({ generaciones: [16, 15], orden: "nuevos" });
   const { arbol } = useCategorias();
@@ -44,7 +47,7 @@ export default function Inicio() {
               Tu próximo iPhone, importado a pedido.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-niebla">
-              Los iPhone que vende Apple hoy, nuevos. Pagas la mitad al pedir y la otra mitad cuando lo tienes en la mano. El
+              Los iPhone, Mac e iPad que vende Apple hoy, nuevos. Pagas la mitad al pedir y la otra mitad cuando lo tienes en la mano. El
               envío a cualquier ciudad de Colombia ya va en el precio.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
@@ -140,6 +143,34 @@ export default function Inicio() {
         <Franja titulo="iPhone 17" detalle="iPhone Air, 17 y 17e" enlace={{ href: "/categorias/iphone-17", texto: "Ver todos" }} />
         <div className="mt-8">
           <GrillaProductos productos={g17} />
+        </div>
+      </section>
+
+      {/* ───────── Mac e iPad ───────── */}
+      <section className="contenedor mt-24">
+        <Franja titulo="Mac e iPad" detalle="Lo último de Apple, también a pedido" enlace={{ href: "/categorias/mac", texto: "Ver los Mac" }} />
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <Link href="/presentacion/macbook-pro-proled-xdr" className="group relative block overflow-hidden rounded-[2rem] border border-linea bg-black text-[#ecf1ec]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={conBase("/vitrina/macbook-pro-proled-xdr/highlights-proled.webp")} alt="" className="aspect-[4/3] w-full object-cover pt-24 transition duration-700 group-hover:scale-105" />
+            <div className="absolute inset-x-0 top-0 p-7 text-center">
+              <p className="text-3xl font-semibold tracking-tight">MacBook Pro ProLED XDR</p>
+              <p className="mt-1 texto-franja text-lg">Una pantalla hecha realidad.</p>
+              <p className="mt-3 text-sm text-[#8d9c99] group-hover:text-white">Ver presentación ›</p>
+            </div>
+          </Link>
+          <Link href="/presentacion/ipad-mini" className="group relative block overflow-hidden rounded-[2rem] border border-linea bg-negro">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={conBase(`/vitrina/ipad-mini/pv-display${tema === "claro" ? "" : "-oscuro"}.webp`)} alt="" className="aspect-[4/3] w-full object-contain pt-20 transition duration-700 group-hover:scale-105" />
+            <div className="absolute inset-x-0 top-0 p-7 text-center">
+              <p className="text-3xl font-semibold tracking-tight">iPad mini</p>
+              <p className="mt-1 text-lg">Mucho más que pequeño.</p>
+              <p className="mt-3 text-sm text-niebla group-hover:text-hueso">Ver presentación ›</p>
+            </div>
+          </Link>
+        </div>
+        <div className="mt-8">
+          <GrillaProductos productos={destacadosMacIpad} />
         </div>
       </section>
 

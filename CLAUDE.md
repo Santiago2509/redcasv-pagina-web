@@ -3,7 +3,7 @@
 Contexto para Claude Code. Léelo antes de tocar el código.
 
 ## Qué es
-E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone nuevos (**solo los modelos que vende Apple USA**), importados **bajo pedido**, más accesorios y cámaras Insta360. Cliente de Santiago Urbina (desarrollador). Todo el texto de la interfaz va en **español de Colombia**.
+E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone, Mac e iPad nuevos (**solo los modelos que vende Apple USA**), importados **bajo pedido**, más accesorios y cámaras Insta360. Cliente de Santiago Urbina (desarrollador). Todo el texto de la interfaz va en **español de Colombia**.
 
 ## Reglas de negocio que no se pueden romper
 - **Pago 50/50:** el cliente paga el 50% al pedir (anticipo) y el 50% al recibir (saldo). `dividirPago()` en `src/lib/dominio/pedidos.ts`.
@@ -14,7 +14,11 @@ E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone nuev
 - Modelos de EE. UU. son **solo eSIM** (se muestra en la ficha).
 - **Precios en dólares:** Redcasv fija el precio de cada variante en USD (`precioUSD`, ya con envío y ganancia) y el cliente lo ve en pesos: `precioCOP = redondearCOP(precioUSD × tasa)`, hacia arriba a miles (<1 M) o decenas de mil. Funciones en `src/lib/dominio/moneda.ts`. La conversión se aplica al leer el catálogo (`unirVariantes` en el adaptador local); el pedido congela el precio en pesos y guarda la tasa (`pedido.tasaUSD`).
 - **Tasa del dólar:** `GET /api/tasa` (servidor) trae la TRM oficial de datos.gov.co y, si falla, open.er-api.com; si ninguna responde, `TIENDA.trmReferencia` (4.000). `SincronizarTasa` la guarda en `meta.tasaUSD` al abrir la tienda o el panel y cada 30 min. Nunca reemplaza una tasa real por la de referencia.
-- **Catálogo = lo que vende Apple USA** (decisión de Santiago: Redcasv le compra a Apple). Hoy (31-dic-2026): iPhone 18 Pro, 18 Pro Max, Duo, Air, 17, 17e y 16 (128 GB). Se publica con `scripts/catalogo-apple.ts` (fotos de apple.com → Supabase Storage, precios USD de la tienda de Apple, borra los modelos que Apple ya no vende). Los precios quedan **provisionales** (sin envío ni ganancia); Redcasv los ajusta en `/admin/productos`.
+- **Catálogo = lo que vende Apple USA** (decisión de Santiago: Redcasv le compra a Apple). Hoy (31-dic-2026):
+  - iPhone 18 Pro, 18 Pro Max, Duo, Air, 17, 17e y 16 (128 GB).
+  - Mac: MacBook Neo, MacBook Air 13″/15″, MacBook Pro 14″/16″ ProLED XDR, MacBook Pro 14″/16″, iMac, Mac mini, Mac Studio. Un producto por tamaño, en su configuración estándar; la "capacidad" es el SSD y las demás configuraciones se cotizan por WhatsApp.
+  - iPad: Pro 11″/13″, Air 11″/13″, iPad (A16), iPad mini. Solo Wi‑Fi (celular por cotización).
+  - Se publica con `scripts/catalogo-apple.ts` (iPhone) + `scripts/catalogo-mac-ipad.ts` (Mac e iPad): fotos de apple.com → Supabase Storage, precios USD de la tienda de Apple, borra los modelos de esos tipos que Apple ya no vende. `SOLO=mac,ipad` publica solo esos tipos (así no se pisan precios ya ajustados de los demás). Fotos que Apple publica sobre un recuadro gris se recortan con `scripts/recorte-foto.py` y se guardan en `scripts/fotos-apple/`. Los precios quedan **provisionales** (sin envío ni ganancia); Redcasv los ajusta en `/admin/productos`.
 - `src/data/semilla.ts` / `catalogo-iphone.ts` son el catálogo viejo (iPhone 15–18) y solo los usa el modo local y los tests.
 
 Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendientes P-1…P-8), `docs/arquitectura.md`, `docs/flujos.md`, `docs/catalogo.md`.
@@ -42,9 +46,10 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
   - Probar local: `GITHUB_PAGES=true npm run build` y servir `out/` bajo `/redcasv-pagina-web`.
 
 ## Presentaciones estilo Apple
-- `/presentacion/iphone-18-pro-max` y `/presentacion/iphone-duo`: videos de apple.com que se reproducen al llegar a ellos, cifras, galería y especificaciones (del producto en Supabase) con botón Comprar.
-- Contenido en `src/data/vitrinas.ts`; componente `src/components/vitrina/PaginaVitrina.tsx`; videos comprimidos (mp4 sin audio + último cuadro webp) en `public/vitrina/<slug>/`. Siguen el tema del sitio: el Duo trae videos sobre blanco y para el tema oscuro hay versión `-oscuro` (fondo cambiado a negro con `scripts/fondo-video.py`, que detecta el fondo desde los bordes); los del Pro Max son tomas sobre negro con brillos que no se pueden pasar a blanco, así que en tema claro van en tarjetas negras redondeadas.
-- Son la entrada pública de esos modelos: `enlaceProducto(slug)` (en `vitrinas.ts`) hace que las tarjetas del catálogo e inicio lleven a la presentación; desde ahí "Comprar" / "Elegir color y capacidad" van a la ficha `/productos/[slug]`. El carrito sigue enlazando a la ficha. También hay enlaces en el menú iPhone ("Conoce lo nuevo") y en el inicio.
+- `/presentacion/iphone-18-pro-max`, `/presentacion/iphone-duo`, `/presentacion/macbook-pro-proled-xdr` y `/presentacion/ipad-mini`: videos de apple.com que se reproducen al llegar a ellos, cifras, galería y especificaciones (del producto en Supabase) con botón Comprar.
+- Contenido en `src/data/vitrinas.ts`; componente `src/components/vitrina/PaginaVitrina.tsx`; videos comprimidos (mp4 sin audio + último cuadro webp) en `public/vitrina/<slug>/`. Siguen el tema del sitio: el Duo trae videos sobre blanco y para el tema oscuro hay versión `-oscuro` (fondo cambiado a negro con `scripts/fondo-video.py`, que detecta el fondo desde los bordes); los del Pro Max y el MacBook Pro son tomas sobre negro con brillos que no se pueden pasar a blanco, así que en tema claro van en tarjetas negras redondeadas. Los videos sobre blanco sin versión oscura (sombras o fondos que el script no limpia bien) van en tarjetas blancas en tema oscuro.
+- Una presentación puede servir a varios productos: `producto` (de dónde salen precio y especificaciones) y `modelos` (tamaños que se venden aparte, p. ej. MacBook Pro 14″ y 16″; "Comprar" lleva a elegir el tamaño). `vitrinaDe(slug)` encuentra la presentación de un producto.
+- Son la entrada pública de esos modelos: `enlaceProducto(slug)` (en `vitrinas.ts`) hace que las tarjetas del catálogo e inicio lleven a la presentación; desde ahí "Comprar" / "Elegir color y capacidad" van a la ficha `/productos/[slug]`. El carrito sigue enlazando a la ficha. También hay enlaces en los menús iPhone, Mac e iPad ("Conoce lo nuevo") y en el inicio (secciones iPhone 18 y Mac e iPad).
 
 ## Menú superior
 - Mega menú estilo tienda Apple, en español: Tienda, Mac, iPad, iPhone, Watch, AirPods, Hogar, Accesorios (sin Vision, Entretenimiento ni Soporte). Contenido en `src/config/menu.ts`; componente `src/components/layout/Header.tsx` (panel al pasar el mouse en escritorio, lista con submenús en celular).

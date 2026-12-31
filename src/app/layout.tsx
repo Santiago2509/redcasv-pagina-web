@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: "%s · Redcasv",
   },
   description:
-    "iPhone nuevos, los mismos que vende Apple, importados a pedido. Pagas el 50% al pedir y el resto al recibir. Envío incluido a todo Colombia.",
+    "iPhone, Mac e iPad nuevos, los mismos que vende Apple, importados a pedido. Pagas el 50% al pedir y el resto al recibir. Envío incluido a todo Colombia.",
   openGraph: { locale: "es_CO", siteName: "Redcasv" },
 };
 

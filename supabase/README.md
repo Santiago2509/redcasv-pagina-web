@@ -26,3 +26,6 @@ O: `npx tsx scripts/semilla-sql.ts > semilla.sql` y pegarlo en el SQL Editor.
 ```sql
 select public.definir_clave_panel('la-clave-nueva');
 ```
+
+## Mac e iPad
+4. `migrations/0004_tipos_mac_ipad.sql`: permite `tipo` = `mac` e `ipad` (los publica `scripts/catalogo-apple.ts`).

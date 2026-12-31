@@ -1,6 +1,6 @@
 /**
  * Páginas de presentación al estilo apple.com (ruta /presentacion/[slug]).
- * Videos y textos tomados de apple.com/iphone-18-pro y apple.com/iphone-duo (dic-2026),
+ * Videos y textos tomados de apple.com (iphone-18-pro, iphone-duo, macbook-pro/proled-xdr-display, ipad-mini; dic-2026),
  * traducidos al español. Los videos están en public/vitrina/<slug>/ (mp4 + último cuadro en webp).
  */
 
@@ -24,6 +24,10 @@ export interface Vitrina {
   nombre: string;
   /** Color de fondo con el que vienen los videos de Apple (Pro Max: negro, Duo: blanco). */
   fondo: "negro" | "blanco";
+  /** Producto (slug) del que salen precio y especificaciones. Por defecto, el mismo slug de la presentación. */
+  producto?: string;
+  /** Tamaños que se venden como productos aparte (MacBook Pro 14″ y 16″): botones de compra para cada uno. */
+  modelos?: { slug: string; etiqueta: string }[];
   bloques: Bloque[];
 }
 
@@ -190,9 +194,191 @@ export const VITRINAS: Record<string, Vitrina> = {
       },
     ],
   },
+
+  "macbook-pro-proled-xdr": {
+    slug: "macbook-pro-proled-xdr",
+    nombre: "MacBook Pro ProLED XDR",
+    fondo: "negro",
+    producto: "macbook-pro-proled-xdr-14",
+    modelos: [
+      { slug: "macbook-pro-proled-xdr-14", etiqueta: "14″" },
+      { slug: "macbook-pro-proled-xdr-16", etiqueta: "16″" },
+    ],
+    bloques: [
+      {
+        tipo: "portada",
+        medio: { video: "welcome" },
+        lema: "Una pantalla hecha realidad.",
+        texto: "Pantalla ProLED XDR táctil, Dynamic Island y chips M5 Pro o M5 Max, en el MacBook Pro más avanzado y liviano.",
+      },
+      {
+        tipo: "medio",
+        medio: { video: "highlights-proled" },
+        antetitulo: "Pantalla ProLED XDR",
+        titulo: "La mejor pantalla en un portátil.",
+        texto:
+          "Color fiel a la realidad, con un brillo y un contraste nunca vistos en un portátil. Bordes más delgados, un sistema de enfriamiento rediseñado y mejor sonido, todo en un diseño más liviano: 1,36 kg el de 14″ y 1,81 kg el de 16″.",
+      },
+      {
+        tipo: "cifras",
+        items: [
+          { valor: "2000", etiqueta: "Nits de brillo pico en HDR y SDR" },
+          { valor: "10M:1", etiqueta: "Relación de contraste" },
+          { valor: "24 h", etiqueta: "De batería, conectado o no, con el mismo rendimiento" },
+          { valor: "12x", etiqueta: "Más rápido en IA que el M1 Max, con M5 Max" },
+        ],
+      },
+      {
+        tipo: "medio",
+        medio: { video: "display-tandem" },
+        antetitulo: "OLED en tándem",
+        titulo: "Dos capas de luz. Negros de verdad.",
+        texto:
+          "ProLED XDR combina dos capas de píxeles que se iluminan solos. Cada píxel se prende y se apaga por separado, así hay negros profundos junto a luces brillantes, sin los halos de las pantallas con luz de fondo.",
+      },
+      {
+        tipo: "galeria",
+        antetitulo: "Para profesionales",
+        titulo: "Brillo y color a tu alcance.",
+        items: [
+          {
+            video: "pv-display",
+            titulo: "P3 y Adobe RGB",
+            texto: "P3 para video HDR y corrección de color; Adobe RGB para diseño y fotografía que van a impresión. Calibrada de fábrica.",
+          },
+          {
+            video: "pv-hero",
+            titulo: "Se lee incluso al sol",
+            texto: "Hasta 2000 nits en SDR y un recubrimiento antirreflejo. El vidrio nano-texture opcional reduce todavía más los reflejos.",
+          },
+        ],
+      },
+      {
+        tipo: "medio",
+        medio: { video: "touch" },
+        antetitulo: "Touch",
+        titulo: "Magia con un toque.",
+        texto:
+          "Por primera vez en un Mac, la pantalla es táctil. Desplázate, pellizca para hacer zoom, gira y dibuja directo en la pantalla, con gestos tan naturales como en el trackpad.",
+      },
+      {
+        tipo: "galeria",
+        antetitulo: "Touch en el trabajo",
+        titulo: "Un mundo de posibilidades en tus manos.",
+        items: [
+          {
+            video: "highlights-touch",
+            titulo: "Música, 3D y código",
+            texto: "Mueve faders e instrumentos en Logic Pro, manipula modelos 3D en Blender o prueba tus apps de iOS en Xcode tocando la pantalla.",
+          },
+          {
+            video: "pv-touch",
+            titulo: "Dibuja y anota",
+            texto: "Haz bocetos y notas directo en la pantalla. Y la cámara estabiliza el video para que no tiemble cuando la tocas.",
+          },
+        ],
+      },
+      {
+        tipo: "medio",
+        medio: { video: "highlights-chip" },
+        enmarcado: true,
+        antetitulo: "M5 Pro y M5 Max",
+        titulo: "Potencia para lo más exigente.",
+        texto:
+          "M5 Pro, hasta 10,9 veces más rápido que el M1 Pro, para científicos, ingenieros, desarrolladores y creativos. M5 Max, el chip más potente de Apple en un portátil, para efectos 3D, IA y bandas sonoras.",
+      },
+      {
+        tipo: "medio",
+        medio: { video: "highlights-ai" },
+        antetitulo: "Inteligencia artificial",
+        titulo: "Hecho para la IA, de punta a punta.",
+        texto:
+          "Corre en el propio equipo apps como LM Studio para modelos de lenguaje, Comfy y Draw Things para generar imágenes o Topaz Video para mejorar videos. Con la privacidad y seguridad integradas desde el diseño.",
+      },
+    ],
+  },
+
+  "ipad-mini": {
+    slug: "ipad-mini",
+    nombre: "iPad mini",
+    fondo: "blanco",
+    bloques: [
+      {
+        tipo: "portada",
+        medio: { video: "performance-hero", oscuro: true },
+        lema: "Mucho más que pequeño.",
+        texto: "Pantalla OLED de 8,5″, chip A20 Pro y resistencia al agua, en el iPad más liviano de la historia.",
+      },
+      {
+        tipo: "medio",
+        medio: { video: "pv-display", oscuro: true },
+        antetitulo: "Diseño",
+        titulo: "Fácil de sostener. Imposible de soltar.",
+        texto:
+          "Es 14 % más delgado y 13 % más liviano que el modelo anterior, perfecto para la maleta o el bolso. Y resiste el polvo, las salpicaduras y los derrames. Viene en Medianoche y Blanco estelar.",
+      },
+      {
+        tipo: "cifras",
+        items: [
+          { valor: "8,5″", etiqueta: "Pantalla Super Retina XDR con OLED, la más grande de un iPad mini" },
+          { valor: "255 g", etiqueta: "El iPad más liviano de la historia" },
+          { valor: "2,7x", etiqueta: "GPU más rápida que el modelo anterior" },
+          { valor: "50 %", etiqueta: "De carga en unos 30 minutos con un adaptador compatible" },
+        ],
+      },
+      {
+        tipo: "medio",
+        medio: { video: "display-hero" },
+        antetitulo: "Pantalla OLED",
+        titulo: "Color y precisión, píxel por píxel.",
+        texto:
+          "Bordes 24 % más delgados dejan un lienzo de 8,5″ para tus series, fotos, libros y notas. El OLED controla la luz de cada píxel: colores ricos, negros profundos y un contraste impresionante.",
+      },
+      {
+        tipo: "galeria",
+        antetitulo: "Hecho para ir a todas partes",
+        titulo: "Va a donde vayas.",
+        items: [
+          {
+            video: "highlights-display",
+            titulo: "Vidrio nano-texture opcional",
+            texto: "Dispersa la luz en vez de reflejarla: menos brillos sin perder contraste ni color, adentro o al aire libre.",
+          },
+          {
+            video: "pv-water-resistance",
+            oscuro: true,
+            titulo: "Resiste agua y polvo",
+            texto: "Salpicaduras, derrames y todo lo que traiga el día. Con Wi‑Fi 7, Bluetooth 6 y 5G opcional con el módem C2.",
+          },
+        ],
+      },
+      {
+        tipo: "medio",
+        medio: { video: "highlights-pencil" },
+        antetitulo: "Apple Pencil",
+        titulo: "Mucho más que dibujar.",
+        texto:
+          "Compatible con Apple Pencil Pro y Apple Pencil (USB‑C). Diseña, haz bocetos y toma notas; escribe en cualquier campo de texto y se convierte en letra de imprenta, firma documentos y marca capturas de pantalla.",
+      },
+      {
+        tipo: "medio",
+        medio: { video: "creativity" },
+        antetitulo: "Chip A20 Pro y creatividad",
+        titulo: "Dale vuelo a tu imaginación.",
+        texto:
+          "CPU hasta 60 % más rápida, GPU hasta 2,7 veces más rápida y el doble de ancho de banda de memoria. Cámara trasera de 12 MP con video 4K, cámara frontal Center Stage en el borde horizontal y el nuevo Acoustic Display: parlantes bajo la pantalla con más bajos y más volumen.",
+      },
+    ],
+  },
 };
+
+/** Presentación que corresponde a un producto (por su slug o por uno de sus tamaños). */
+export function vitrinaDe(slug: string): Vitrina | undefined {
+  return Object.values(VITRINAS).find((v) => v.slug === slug || v.producto === slug || v.modelos?.some((m) => m.slug === slug));
+}
 
 /** Enlace público de un producto: su presentación si la tiene; si no, la ficha de compra. */
 export function enlaceProducto(slug: string): string {
-  return VITRINAS[slug] ? `/presentacion/${slug}` : `/productos/${slug}`;
+  const v = vitrinaDe(slug);
+  return v ? `/presentacion/${v.slug}` : `/productos/${slug}`;
 }

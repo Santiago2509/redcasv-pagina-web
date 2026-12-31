@@ -1,7 +1,9 @@
 /**
- * Publica en Supabase el catálogo de iPhone que vende Apple USA (apple.com/shop/buy-iphone).
+ * Publica en Supabase el catálogo de iPhone, Mac e iPad que vende Apple USA (apple.com/shop).
+ * Los Mac e iPad están en scripts/catalogo-mac-ipad.ts.
  * Revisado el 31-dic-2026. Para actualizarlo: revisar la tienda de Apple, cambiar MODELOS y correr
  *   CLAVE_PANEL='…' NODE_USE_ENV_PROXY=1 npx tsx scripts/catalogo-apple.ts
+ *   (SOLO=mac,ipad delante para publicar solo esos tipos y no tocar los precios ya ajustados de los demás)
  * - Descarga la foto de cada color (1200×1200, fondo transparente) del servidor de imágenes de Apple,
  *   la pasa a WebP y la sube al bucket "productos".
  * - Guarda productos y variantes (precio en dólares = precio de Apple USA, marcado provisional para
@@ -9,16 +11,19 @@
  * - Borra los modelos que Apple ya no vende (sin pedidos asociados).
  * Entra como el panel (cuenta fija + clave), así que respeta las políticas RLS.
  */
+import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { createClient } from "@supabase/supabase-js";
 import { CUENTA_PANEL, SUPABASE } from "../src/config/tienda";
 import { redondearCOP } from "../src/lib/dominio/moneda";
+import { MODELOS_IPAD, MODELOS_MAC } from "./catalogo-mac-ipad";
 
 const IMG = "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is";
 
-interface Color { nombre: string; hex: string; fotos: string[] }
-interface Modelo {
-  slug: string; nombre: string; categoria: string; generacion: number; destacado: boolean; nuevo: boolean;
+export interface Color { nombre: string; hex: string; fotos: string[] }
+export interface Modelo {
+  slug: string; nombre: string; categoria: string; tipo?: "iphone" | "mac" | "ipad"; generacion?: number;
+  destacado: boolean; nuevo: boolean;
   descripcion: string; especificaciones: Record<string, string>;
   colores: Color[]; precios: Record<number, number>; // capacidad GB → USD
 }
@@ -51,7 +56,7 @@ const pro18 = (max: boolean): Modelo => {
   };
 };
 
-const MODELOS: Modelo[] = [
+const IPHONE: Modelo[] = [
   pro18(false),
   pro18(true),
   {
@@ -151,6 +156,19 @@ const MODELOS: Modelo[] = [
   },
 ];
 
+const SOLO = process.env.SOLO?.split(",").map((t) => t.trim());
+const tipoDe = (m: { tipo?: string }) => m.tipo ?? "iphone";
+const TIPOS = SOLO ?? ["iphone", "mac", "ipad"];
+const MODELOS: Modelo[] = [...IPHONE, ...MODELOS_MAC, ...MODELOS_IPAD].filter((m) => TIPOS.includes(tipoDe(m)));
+
+/** Foto de la tienda de Apple (PNG transparente) o recortada a mano en scripts/fotos-apple/. */
+async function bajarFoto(nombre: string): Promise<Buffer> {
+  if (nombre.startsWith("archivo:")) return readFile(new URL(`./fotos-apple/${nombre.slice(8)}.webp`, import.meta.url));
+  const r = await fetch(`${IMG}/${nombre}?wid=1200&hei=1200&fmt=png-alpha`);
+  if (!r.ok) throw new Error(`Foto ${nombre}: ${r.status}`);
+  return Buffer.from(await r.arrayBuffer());
+}
+
 const slugColor = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 async function main() {
@@ -163,7 +181,7 @@ async function main() {
   const valorTasa = Number(tasa?.valorCOP ?? 4000);
   console.log(`Tasa: ${valorTasa}`);
 
-  const { data: existentes } = await sb.from("productos").select("id, slug, imagenes");
+  const { data: existentes } = await sb.from("productos").select("id, slug, tipo, imagenes");
   const idPorSlug = new Map((existentes ?? []).map((p) => [p.slug as string, p.id as string]));
 
   for (const m of MODELOS) {
@@ -173,9 +191,7 @@ async function main() {
     let orden = 0;
     for (const c of m.colores) {
       for (const [i, nombreFoto] of c.fotos.entries()) {
-        const r = await fetch(`${IMG}/${nombreFoto}?wid=1200&hei=1200&fmt=png-alpha`);
-        if (!r.ok) throw new Error(`Foto ${nombreFoto}: ${r.status}`);
-        const webp = await sharp(Buffer.from(await r.arrayBuffer())).trim().webp({ quality: 90 }).toBuffer();
+        const webp = await sharp(await bajarFoto(nombreFoto)).trim().webp({ quality: 90 }).toBuffer();
         const ruta = `apple/${m.slug}/${slugColor(c.nombre)}-${i + 1}.webp`;
         const { error } = await sb.storage.from("productos").upload(ruta, webp, { contentType: "image/webp", upsert: true, cacheControl: "86400" });
         if (error) throw new Error(`Subir ${ruta}: ${error.message}`);
@@ -190,7 +206,7 @@ async function main() {
     }
     // 2. Producto
     const { error: eP } = await sb.from("productos").upsert({
-      id, slug: m.slug, nombre: m.nombre, categoria_id: m.categoria, tipo: "iphone", generacion: m.generacion,
+      id, slug: m.slug, nombre: m.nombre, categoria_id: m.categoria, tipo: m.tipo ?? "iphone", generacion: m.generacion ?? null,
       descripcion: m.descripcion, especificaciones: m.especificaciones,
       colores: m.colores.map(({ nombre, hex }) => ({ nombre, hex })), imagenes,
       destacado: m.destacado, nuevo: m.nuevo, activo: true,
@@ -209,9 +225,9 @@ async function main() {
     console.log(`✓ ${m.nombre}: ${m.colores.length} colores, ${variantes.length} variantes, ${imagenes.length} fotos`);
   }
 
-  // 4. Modelos que Apple ya no vende
+  // 4. Modelos que Apple ya no vende (solo iPhone, Mac e iPad; los accesorios se manejan en el panel)
   const vigentes = new Set(MODELOS.map((m) => m.slug));
-  const viejos = (existentes ?? []).filter((p) => (p.slug as string).startsWith("iphone") && !vigentes.has(p.slug as string));
+  const viejos = (existentes ?? []).filter((p) => TIPOS.includes(p.tipo as string) && !vigentes.has(p.slug as string));
   for (const p of viejos) {
     const { error } = await sb.from("productos").delete().eq("id", p.id);
     console.log(error ? `✗ no se pudo borrar ${p.slug}: ${error.message}` : `– borrado ${p.slug}`);

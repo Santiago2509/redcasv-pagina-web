@@ -115,6 +115,8 @@ export default function NuevoProducto() {
           <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoProducto)} className={input}>
             <option value="accesorio">Accesorio u otro equipo</option>
             <option value="iphone">iPhone</option>
+            <option value="mac">Mac</option>
+            <option value="ipad">iPad</option>
           </select>
         </label>
         {tipo === "iphone" && (

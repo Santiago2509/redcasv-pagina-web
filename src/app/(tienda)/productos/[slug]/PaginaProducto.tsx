@@ -12,7 +12,7 @@ import { GrillaProductos } from "@/components/catalogo/TarjetaProducto";
 import { VisualProducto } from "@/components/catalogo/VisualProducto";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { TIENDA } from "@/config/tienda";
-import { VITRINAS } from "@/data/vitrinas";
+import { vitrinaDe } from "@/data/vitrinas";
 import { useProducto, useProductos, useTasa } from "@/hooks/datos";
 import { repos } from "@/lib/datos";
 import {
@@ -85,6 +85,7 @@ function Ficha({ slug: slugProp }: { slug?: string }) {
 
   const textoWA = `Hola Redcasv, me interesa el ${producto.nombre} ${formatoCapacidad(cap)} en ${color}. ¿Me ayudan con el pedido?`;
 
+  const vitrina = vitrinaDe(producto.slug);
   return (
     <>
       <div className="contenedor grid gap-10 pt-8 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pt-12">
@@ -107,9 +108,9 @@ function Ficha({ slug: slugProp }: { slug?: string }) {
           </nav>
           <h1 className="mt-4 text-[2.5rem] leading-none font-extralight tracking-[-0.03em] md:text-[3.5rem]">{producto.nombre}</h1>
           <p className="mt-4 max-w-md leading-relaxed text-niebla">{producto.descripcion}</p>
-          {VITRINAS[producto.slug] && (
-            <Link href={`/presentacion/${producto.slug}`} className="mt-3 inline-flex items-center gap-1 text-lima hover:underline">
-              Ver la presentación del {producto.nombre} <span aria-hidden="true">›</span>
+          {vitrina && (
+            <Link href={`/presentacion/${vitrina.slug}`} className="mt-3 inline-flex items-center gap-1 text-lima hover:underline">
+              Ver la presentación del {vitrina.nombre} <span aria-hidden="true">›</span>
             </Link>
           )}
 
