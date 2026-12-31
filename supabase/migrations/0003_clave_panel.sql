@@ -39,3 +39,7 @@ begin
 end $$;
 
 revoke execute on function public.definir_clave_panel(text) from public, anon, authenticated;
+
+-- Reemplazar fotos (upload con upsert) exige que el admin pueda leer los objetos del bucket.
+create policy "fotos admin lee" on storage.objects for select to authenticated
+  using (bucket_id = 'productos' and public.es_admin());

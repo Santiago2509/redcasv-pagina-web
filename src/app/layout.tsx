@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     template: "%s · Redcasv",
   },
   description:
-    "iPhone 15 a iPhone 18 nuevos, importados a pedido. Pagas el 50% al pedir y el resto al recibir. Envío incluido a todo Colombia.",
+    "iPhone nuevos, los mismos que vende Apple, importados a pedido. Pagas el 50% al pedir y el resto al recibir. Envío incluido a todo Colombia.",
   openGraph: { locale: "es_CO", siteName: "Redcasv" },
 };
 

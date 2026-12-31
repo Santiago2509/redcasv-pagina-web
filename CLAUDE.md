@@ -3,7 +3,7 @@
 Contexto para Claude Code. Léelo antes de tocar el código.
 
 ## Qué es
-E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone 15 → iPhone 18 nuevos, importados **bajo pedido**, más accesorios y cámaras Insta360. Cliente de Santiago Urbina (desarrollador). Todo el texto de la interfaz va en **español de Colombia**.
+E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone nuevos (**solo los modelos que vende Apple USA**), importados **bajo pedido**, más accesorios y cámaras Insta360. Cliente de Santiago Urbina (desarrollador). Todo el texto de la interfaz va en **español de Colombia**.
 
 ## Reglas de negocio que no se pueden romper
 - **Pago 50/50:** el cliente paga el 50% al pedir (anticipo) y el 50% al recibir (saldo). `dividirPago()` en `src/lib/dominio/pedidos.ts`.
@@ -14,7 +14,8 @@ E-commerce de **Redcasv Import S.A.S.** (Redcasv Grupo Empresarial): iPhone 15 �
 - Modelos de EE. UU. son **solo eSIM** (se muestra en la ficha).
 - **Precios en dólares:** Redcasv fija el precio de cada variante en USD (`precioUSD`, ya con envío y ganancia) y el cliente lo ve en pesos: `precioCOP = redondearCOP(precioUSD × tasa)`, hacia arriba a miles (<1 M) o decenas de mil. Funciones en `src/lib/dominio/moneda.ts`. La conversión se aplica al leer el catálogo (`unirVariantes` en el adaptador local); el pedido congela el precio en pesos y guarda la tasa (`pedido.tasaUSD`).
 - **Tasa del dólar:** `GET /api/tasa` (servidor) trae la TRM oficial de datos.gov.co y, si falla, open.er-api.com; si ninguna responde, `TIENDA.trmReferencia` (4.000). `SincronizarTasa` la guarda en `meta.tasaUSD` al abrir la tienda o el panel y cada 30 min. Nunca reemplaza una tasa real por la de referencia.
-- Precios del catálogo semilla son **provisionales** (USD de Apple US). Redcasv los ajusta en `/admin/productos`.
+- **Catálogo = lo que vende Apple USA** (decisión de Santiago: Redcasv le compra a Apple). Hoy (31-dic-2026): iPhone 18 Pro, 18 Pro Max, Duo, Air, 17, 17e y 16 (128 GB). Se publica con `scripts/catalogo-apple.ts` (fotos de apple.com → Supabase Storage, precios USD de la tienda de Apple, borra los modelos que Apple ya no vende). Los precios quedan **provisionales** (sin envío ni ganancia); Redcasv los ajusta en `/admin/productos`.
+- `src/data/semilla.ts` / `catalogo-iphone.ts` son el catálogo viejo (iPhone 15–18) y solo los usa el modo local y los tests.
 
 Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendientes P-1…P-8), `docs/arquitectura.md`, `docs/flujos.md`, `docs/catalogo.md`.
 
@@ -69,7 +70,7 @@ WhatsApp +57 302 312 3599 · Red.cassv@gmail.com · Carrera 22 # 17-20, Local 30
 
 ## Pendientes (siguiente trabajo)
 1. Pasarela de pago para el anticipo (Wompi / ePayco / Mercado Pago: por definir).
-2. Cargar el catálogo real de iPhone desde Apple USA (precios, detalles, fotos) cuando Santiago lo pida.
+2. Revisar de vez en cuando la tienda de Apple USA y actualizar `MODELOS` en `scripts/catalogo-apple.ts`.
 3. Confirmar con Redcasv: tiempo de entrega bajo pedido, garantía, retoma de equipos, precios reales.
 4. Cargar productos Insta360 y accesorios desde el panel.
 5. Reemplazar el logo reconstruido por el vector original si lo envían.

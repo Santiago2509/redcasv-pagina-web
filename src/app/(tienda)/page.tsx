@@ -40,7 +40,7 @@ export default function Inicio() {
               Tu próximo iPhone, importado a pedido.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-niebla">
-              Del iPhone 15 al iPhone 18, nuevos. Pagas la mitad al pedir y la otra mitad cuando lo tienes en la mano. El
+              Los iPhone que vende Apple hoy, nuevos. Pagas la mitad al pedir y la otra mitad cuando lo tienes en la mano. El
               envío a cualquier ciudad de Colombia ya va en el precio.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
@@ -113,7 +113,7 @@ export default function Inicio() {
 
       {/* ───────── iPhone 17 ───────── */}
       <section className="contenedor mt-24">
-        <Franja titulo="iPhone 17" detalle="Pro, Air, 17 y 17e" enlace={{ href: "/categorias/iphone-17", texto: "Ver todos" }} />
+        <Franja titulo="iPhone 17" detalle="iPhone Air, 17 y 17e" enlace={{ href: "/categorias/iphone-17", texto: "Ver todos" }} />
         <div className="mt-8">
           <GrillaProductos productos={g17} />
         </div>
@@ -121,7 +121,7 @@ export default function Inicio() {
 
       {/* ───────── Generaciones anteriores ───────── */}
       <section className="contenedor mt-24">
-        <Franja titulo="iPhone 16 y 15" detalle="Generaciones anteriores, nuevos" />
+        <Franja titulo="iPhone 16" detalle="Generación anterior, nuevo" />
         <ul className="mt-8 divide-y divide-linea border-y border-linea">
           {anteriores?.map((p) => {
             const d = precioDesde(p);

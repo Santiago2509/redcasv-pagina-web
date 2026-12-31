@@ -112,7 +112,6 @@ export const MENU: SeccionMenu[] = [
           { texto: "iPhone 18", href: cat("iphone-18") },
           { texto: "iPhone 17", href: cat("iphone-17") },
           { texto: "iPhone 16", href: cat("iphone-16") },
-          { texto: "iPhone 15", href: cat("iphone-15") },
         ],
       },
       {
