@@ -22,7 +22,7 @@ export const TIENDA = {
   porcentajeAnticipo: 0.5,
   entregaInmediata: "1 a 3 días hábiles",
   /** Tomado de las facturas de Redcasv; confirmar con la empresa. */
-  entregaBajoPedido: "5 a 6 días hábiles después del anticipo",
+  entregaBajoPedido: "8 a 12 días hábiles, según tu ubicación, después de confirmar el pedido",
   /** Unidades en bodega al sembrar (0 = todo bajo pedido). */
   stockDemo: 0,
   stockBajo: 2,

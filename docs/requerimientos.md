@@ -18,7 +18,7 @@
 | D-6 | Equipos importados de EE. UU. | Desde el iPhone 14, los modelos de EE. UU. **solo usan eSIM**. Se muestra en la ficha (`SIM: Solo eSIM`) para evitar devoluciones. |
 | D-7 | **Venta bajo pedido con pago 50/50** (documento de la empresa). El cliente paga el 50% al pedir y el 50% al recibir. | Un producto sin unidades en bodega **igual se puede comprar**. `stock` = unidades listas para entrega inmediata. Cada ítem del pedido queda como `inmediata` (descuenta bodega) o `bajo-pedido` (se importa). El pedido guarda `anticipoCOP` y `saldoCOP`. |
 | D-8 | Flujo de la empresa: pedido + 50% → importación (EE. UU., China o Corea) → nacionalización → entrega + saldo. | Los estados del pedido se muestran como: Esperando anticipo → Anticipo recibido → En importación → En camino → Entregado. |
-| D-9 | Tiempo de entrega bajo pedido: "5 a 6 días" (tomado de una factura de Redcasv). | Configurable en `src/config/tienda.ts` (`entregaBajoPedido`). **Confirmar con la empresa.** |
+| D-9 | Tiempo de entrega bajo pedido: "8 a 12 días hábiles, según tu ubicación, después de confirmar el pedido" (texto pedido por Redcasv, dic-2026). | Configurable en `src/config/tienda.ts` (`entregaBajoPedido`). **Confirmar con la empresa.** |
 | D-10 | Identidad visual: tema oscuro, franja degradada teal (#2E8A8C) → lima (#7CC242) y ondas de líneas, como en sus catálogos. Logo animado como pantalla de carga. | Ver `src/app/globals.css` y `src/components/marca/`. |
 
 ### Pendientes por confirmar con Redcasv

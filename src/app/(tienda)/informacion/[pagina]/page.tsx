@@ -15,7 +15,7 @@ const PAGINAS: Record<string, { titulo: string; parrafos: string[] }> = {
     titulo: "Términos y tratamiento de datos",
     parrafos: [
       `Los pedidos se confirman con un anticipo del ${TIENDA.porcentajeAnticipo * 100}% del valor total. El saldo se paga al recibir el equipo.`,
-      `El envío a cualquier ciudad de Colombia está incluido en el precio. Tiempo estimado para equipos bajo pedido: ${TIENDA.entregaBajoPedido}.`,
+      `El envío a cualquier ciudad de Colombia está incluido en el precio. Entrega estimada: de ${TIENDA.entregaBajoPedido}.`,
       "Usamos tus datos personales solo para gestionar tu pedido y la entrega, de acuerdo con la Ley 1581 de 2012. Puedes pedir que los actualicemos o eliminemos escribiendo a " + TIENDA.contacto.correo + ".",
       "Pendiente: Redcasv debe revisar y completar este texto con su asesor legal.",
     ],

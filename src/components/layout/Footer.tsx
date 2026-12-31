@@ -9,8 +9,7 @@ export function Footer() {
         <div className="max-w-sm">
           <Logo className="h-16 w-auto" />
           <p className="mt-5 text-sm leading-relaxed text-niebla">
-            Redcasv Import S.A.S. importa directamente equipos de alta gama. Pagas la mitad al pedir y la otra mitad
-            cuando lo recibes.
+            Redcasv Import S.A.S. importa directamente equipos de alta gama. Realiza el 50% del pago al confirmar tu pedido y el 50% restante al momento de recibirlo.
           </p>
         </div>
 

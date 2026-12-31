@@ -15,10 +15,10 @@ import { conBase } from "@/lib/rutas";
 import { useTema } from "@/hooks/tema";
 
 const PASOS = [
-  { titulo: "Pides y abonas el 50%", texto: "Eliges modelo, color y capacidad. Confirmas el pedido con la mitad del valor." },
-  { titulo: "Lo importamos", texto: "Compramos el equipo directamente en Estados Unidos." },
-  { titulo: "Pasa por aduana", texto: "Lo nacionalizamos en Colombia y te avisamos en cada paso." },
-  { titulo: "Lo recibes y pagas el resto", texto: "Te llega a tu ciudad, sin costo de envío. Pagas el 50% restante al recibirlo." },
+  { titulo: "Eliges y separas tu equipo", texto: "Seleccionas el modelo, color y capacidad. Confirmas tu pedido con un anticipo del 50%." },
+  { titulo: "Gestionamos la importación", texto: "Compramos tu equipo directamente en Estados Unidos y coordinamos su importación." },
+  { titulo: "Nacionalizamos tu equipo", texto: "Realizamos el proceso aduanero correspondiente en Colombia y te mantenemos informado sobre el avance de tu pedido." },
+  { titulo: "Recibes y completas el pago", texto: "Entregamos tu equipo en tu ciudad sin costo de envío. Pagas el 50% restante al momento de recibirlo." },
 ];
 
 export default function Inicio() {
@@ -44,11 +44,10 @@ export default function Inicio() {
         <div className="contenedor relative grid items-center gap-10 pt-12 pb-16 md:grid-cols-[1.05fr_1fr] md:pt-20 md:pb-24">
           <div className="max-w-xl">
             <h1 className="text-[2.6rem] leading-[1.02] font-extralight tracking-[-0.035em] md:text-5xl lg:text-[5.5rem]">
-              Tu próximo iPhone, importado a pedido.
+              Tu próximo iPhone, nosotros lo traemos para ti.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-niebla">
-              Los iPhone, Mac e iPad que vende Apple hoy, nuevos. Pagas la mitad al pedir y la otra mitad cuando lo tienes en la mano. El
-              envío a cualquier ciudad de Colombia ya va en el precio.
+              Estrena iPhone con nuestro servicio de importación. Realiza el 50% del pago al confirmar tu pedido y el 50% restante al momento de recibirlo. El envío a tu ciudad no tiene costo.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <BotonEnlace href="/categorias/iphone-18">Ver iPhone 18</BotonEnlace>
@@ -88,8 +87,9 @@ export default function Inicio() {
       <section id="como-comprar" className="scroll-mt-24 border-y border-linea bg-superficie/50">
         <div className="contenedor py-16 md:py-20">
           <h2 className="max-w-lg text-2xl leading-tight font-light tracking-tight md:text-3xl">
-            Pagas la mitad al pedir y la otra mitad al recibir.
+            Así funciona tu compra en REDCASV
           </h2>
+          <p className="mt-3 max-w-xl text-niebla">Realiza el 50% del pago al confirmar tu pedido y el 50% restante al momento de recibirlo.</p>
           <ol className="relative mt-12 grid gap-10 md:grid-cols-4 md:gap-6">
             <div className="bg-franja absolute top-[1.1rem] right-0 left-0 hidden h-px md:block" aria-hidden="true" />
             {PASOS.map((p, i) => (
@@ -105,7 +105,7 @@ export default function Inicio() {
             ))}
           </ol>
           <p className="mt-12 text-sm text-niebla">
-            Tiempo estimado de entrega para equipos bajo pedido: {TIENDA.entregaBajoPedido}.
+            Entrega estimada: de {TIENDA.entregaBajoPedido}.
           </p>
         </div>
       </section>

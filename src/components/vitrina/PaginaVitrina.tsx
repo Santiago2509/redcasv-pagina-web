@@ -274,7 +274,7 @@ export function PaginaVitrina({ vitrina }: { vitrina: Vitrina }) {
                 <>
                   <p className={`mt-8 text-sm ${tono}`}>Precio</p>
                   <p className="mt-1 text-2xl font-light">Desde {formatoCOP(desde)}</p>
-                  <p className={`mt-1 text-sm ${tono}`}>Pagas la mitad al pedir y la otra mitad al recibir. Envío incluido.</p>
+                  <p className={`mt-1 text-sm ${tono}`}>Realiza el 50% del pago al confirmar tu pedido y el 50% restante al momento de recibirlo. Envío sin costo.</p>
                 </>
               )}
               {vitrina.modelos ? (
