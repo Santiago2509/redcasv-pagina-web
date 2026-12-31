@@ -26,7 +26,7 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
     - Reactividad: lecturas llaman `senal.leer()` (marca `cambiosRemotos` en Dexie) y escrituras `senal.avisar()`, así `useLiveQuery` vuelve a consultar.
     - Pedidos: RLS solo deja leerlos al admin. Quien compra guarda una copia en su IndexedDB; los demás usan `seguir_pedido(codigo)` (sin dirección, teléfono ni documento).
     - Fotos: bucket público `productos` de Supabase Storage (`supabase/almacen.ts`); solo el admin sube/borra.
-    - Admin: Supabase Auth (correo + clave) y `perfiles.rol = 'admin'`.
+    - Admin: **solo una clave** (decisión de Santiago: sin correo ni registro). El panel entra por dentro con la cuenta fija `CUENTA_PANEL` (`panel@redcasv.test`) de Supabase Auth, cuya contraseña es la clave; `perfiles.rol = 'admin'`. La clave se define o cambia en el SQL Editor con `select public.definir_clave_panel('...')` (migración 0003; nadie la puede llamar desde el navegador).
     - El carrito sigue local en el dispositivo.
   - `local/` → Dexie / IndexedDB, solo en el navegador (`NEXT_PUBLIC_DATA_SOURCE=local`; lo usan los tests). La semilla corre en el evento `populate` de Dexie; no escribir dentro de `useLiveQuery`.
 - Reglas de negocio = funciones puras en `src/lib/dominio/` (probadas en `tests/`).
@@ -54,7 +54,7 @@ Detalle completo: `docs/requerimientos.md` (RF, RN, decisiones D-1…D-10, pendi
 
 ## Comandos
 ```bash
-npm run dev        # http://localhost:3000 · panel en /admin (clave local: NEXT_PUBLIC_ADMIN_PIN o "redcasv")
+npm run dev        # http://localhost:3000 · panel en /admin (clave: definir_clave_panel en Supabase; modo local: NEXT_PUBLIC_ADMIN_PIN o "redcasv")
 npm test           # Vitest + fake-indexeddb
 npm run typecheck
 npm run lint

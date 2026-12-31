@@ -20,8 +20,9 @@ select 1;
 ```
 O: `npx tsx scripts/semilla-sql.ts > semilla.sql` y pegarlo en el SQL Editor.
 
-## Administrador
-Crear el usuario en Authentication → Users → Add user (correo + clave, "Auto Confirm"), y luego:
+## Clave del panel
+3. `migrations/0003_clave_panel.sql`: el panel solo pide una clave. Para ponerla o cambiarla, en el
+   SQL Editor de Supabase:
 ```sql
-update public.perfiles set rol = 'admin' where correo = 'correo@del-admin';
+select public.definir_clave_panel('la-clave-nueva');
 ```

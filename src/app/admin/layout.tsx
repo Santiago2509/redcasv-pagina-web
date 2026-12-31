@@ -17,7 +17,6 @@ const NAV = [
 export default function LayoutAdmin({ children }: { children: React.ReactNode }) {
   const [sesion, setSesion] = useState<boolean | null>(null);
   const [clave, setClave] = useState("");
-  const [correo, setCorreo] = useState("");
   const [error, setError] = useState("");
   const pathname = usePathname();
 
@@ -35,7 +34,7 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
           onSubmit={async (e) => {
             e.preventDefault();
             try {
-              await repos().auth.iniciar({ correo, clave });
+              await repos().auth.iniciar({ clave });
               setSesion(true);
             } catch (err) {
               setError(err instanceof Error ? err.message : "No se pudo entrar");
@@ -44,12 +43,6 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
         >
           <Logo className="mx-auto h-20 w-auto" />
           <h1 className="mt-10 text-2xl font-light">Panel de Redcasv</h1>
-          {FUENTE_DATOS === "supabase" && (
-            <>
-              <label htmlFor="correo" className="mt-6 block text-sm text-niebla">Correo</label>
-              <input id="correo" type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} className="mt-1.5 w-full rounded-xl border border-linea bg-superficie px-4 py-3" />
-            </>
-          )}
           <label htmlFor="clave" className="mt-6 block text-sm text-niebla">Clave de administrador</label>
           <input
             id="clave"

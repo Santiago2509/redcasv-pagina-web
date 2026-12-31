@@ -7,6 +7,7 @@
  *    senal.avisar(), para que useLiveQuery vuelva a consultar.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CUENTA_PANEL } from "@/config/tienda";
 import { filtrarProductos, slugify } from "@/lib/dominio/catalogo";
 import { validarCliente } from "@/lib/dominio/pedidos";
 import { aplicarTasa, TASA_REFERENCIA, tasaValida, usdACOP } from "@/lib/dominio/moneda";
@@ -238,12 +239,12 @@ export function crearRepositoriosSupabase(
       return { activa: !!esAdmin, correo: data.user.email ?? undefined };
     },
     async iniciar({ correo, clave }) {
-      const { error } = await sb.auth.signInWithPassword({ email: correo ?? "", password: clave });
-      if (error) throw new ErrorDominio("NO_AUTORIZADO", "Correo o clave incorrectos");
+      const { error } = await sb.auth.signInWithPassword({ email: correo || CUENTA_PANEL, password: clave });
+      if (error) throw new ErrorDominio("NO_AUTORIZADO", "Clave incorrecta");
       const s = await auth.sesion();
       if (!s.activa) {
         await sb.auth.signOut();
-        throw new ErrorDominio("NO_AUTORIZADO", "Tu cuenta no tiene permisos de administrador");
+        throw new ErrorDominio("NO_AUTORIZADO", "Clave incorrecta");
       }
       return s;
     },

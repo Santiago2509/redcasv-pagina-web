@@ -47,5 +47,11 @@ export const SUPABASE = {
   clavePublica: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_yL3lXNIocE1hmDxonso_MQ_iyrKivwl",
 };
 
+/**
+ * Cuenta fija del panel: el panel solo pide la clave y entra con esta cuenta.
+ * La clave se define en Supabase con definir_clave_panel() (supabase/migrations/0003).
+ */
+export const CUENTA_PANEL = "panel@redcasv.test";
+
 /** Supabase por defecto; NEXT_PUBLIC_DATA_SOURCE=local usa solo el navegador (IndexedDB). */
 export const FUENTE_DATOS: FuenteDatos = process.env.NEXT_PUBLIC_DATA_SOURCE === "local" ? "local" : "supabase";
