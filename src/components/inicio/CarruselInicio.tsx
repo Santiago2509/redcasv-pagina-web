@@ -1,7 +1,8 @@
 "use client";
 /**
  * Carrusel de la portada: iPhone, Mac e iPad que se van turnando solos (cada 4 s, con fundido).
- * Se detiene al pasar el mouse o al enfocar, y no avanza solo si la persona pidió reducir movimiento.
+ * Nunca se detiene (decisión de Santiago); tocar una flecha o un punto reinicia la cuenta.
+ * No avanza solo si la persona pidió reducir movimiento en su dispositivo.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -33,15 +34,14 @@ export function CarruselInicio({ onCambio }: { onCambio?: (p: ProductoConVariant
     return p ? [{ ...d, producto: p }] : [];
   });
   const [i, setI] = useState(0);
-  const [pausa, setPausa] = useState(false);
   const total = items.length;
   const actual = total ? i % total : 0;
 
   useEffect(() => {
-    if (total < 2 || pausa || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (total < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setTimeout(() => setI((n) => (n + 1) % total), INTERVALO);
     return () => clearTimeout(t);
-  }, [i, total, pausa]);
+  }, [i, total]);
 
   const producto = items[actual]?.producto;
   useEffect(() => {
@@ -56,10 +56,6 @@ export function CarruselInicio({ onCambio }: { onCambio?: (p: ProductoConVariant
   return (
     <div
       className="relative"
-      onMouseEnter={() => setPausa(true)}
-      onMouseLeave={() => setPausa(false)}
-      onFocus={() => setPausa(true)}
-      onBlur={() => setPausa(false)}
       role="region"
       aria-roledescription="carrusel"
       aria-label="Equipos destacados"
