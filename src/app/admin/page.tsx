@@ -31,7 +31,7 @@ export default function ResumenAdmin() {
       <p className="mt-8 text-sm text-niebla">Total en pedidos activos y entregados: <span className="text-hueso">{formatoCOP(vendido)}</span></p>
       {provisionales > 0 && (
         <p className="mt-6 max-w-xl rounded-xl border border-alerta/40 bg-alerta/10 p-4 text-sm text-alerta">
-          Los precios del catálogo inicial son de referencia (precio en Apple EE. UU. × TRM 4.000). Ajusta cada precio en
+          Los precios del catálogo son los de Apple EE. UU. en dólares, sin envío ni ganancia, y se pasan a pesos con el dólar del día. Ajusta cada precio en
           “Productos y precios” antes de publicar la tienda.
         </p>
       )}
